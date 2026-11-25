@@ -107,6 +107,10 @@ label.c input{width:18px;height:18px}
 .pay{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
 .card.pay{flex-direction:row}
 .empty{color:var(--cinza);font-size:14px;padding:6px 0}
+.btn.red{background:#B91C1C}.btn.red:hover{background:#991B1B}
+.btn.redout{background:#fff;color:#B91C1C;border:1.5px solid #FCA5A5}.btn.redout:hover{background:#FEF2F2;color:#991B1B}
+.canc p{margin:0;font-size:14px;color:#334155;line-height:1.55}
+.canc textarea{min-height:80px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;font:inherit;font-weight:400;resize:vertical}
 @media (max-width:640px){.side{border-right:0;border-bottom:1px solid var(--linha)}.me{margin-top:0}}
 </style>
 </head>
@@ -257,7 +261,7 @@ function gestor(d){
   app.appendChild(el('div', { class: 'wrap' },
     el('aside', { class: 'side' },
       el('img', { src: LOGO, alt: 'Viva+ Benefícios' }),
-      el('nav', { 'aria-label': 'Menu do gestor' }, [['#visao','Visão geral'],['#contratos','Contratos'],['#regioes','Regiões'],['#financeiro','Financeiro'],['#carteiras','Carteiras'],['#usuarios','Usuários']].map(function(x){ return el('a', { href: x[0] }, x[1]); })),
+      el('nav', { 'aria-label': 'Menu do gestor' }, [['#visao','Visão geral'],['#contratos','Contratos'],['#cancelamentos','Cancelamentos'],['#regioes','Regiões'],['#financeiro','Financeiro'],['#carteiras','Carteiras'],['#usuarios','Usuários']].map(function(x){ return el('a', { href: x[0] }, x[1]); })),
       el('div', { class: 'me' }, el('strong', null, d.nome), 'Acesso Gestor', el('br'), el('button', { type: 'button', class: 'linkbtn', on: { click: sair } }, 'Sair'))),
     main));
   desenharGestor(main, d);
@@ -279,12 +283,24 @@ function desenharGestor(main, d){
     kpi('Ticket médio por vida', brl(k.ticket), 'telemedicina + odonto')));
 
   // contratos
-  var lista = d.contratos.filter(function(c){ return G.filtro === 'todos' || (G.filtro === 'aguardando' ? !c.pago : c.pago); });
+  var encerrados = d.contratos.filter(function(c){ return c.encerrado; }).length;
+  var lista = d.contratos.filter(function(c){ return G.filtro === 'cancelados' ? c.encerrado : !c.encerrado && (G.filtro === 'todos' || (G.filtro === 'aguardando' ? !c.pago : c.pago)); });
   main.appendChild(el('section', { class: 'card', id: 'contratos' },
     el('div', { class: 'row' }, el('h2', null, 'Contratos'),
-      pills([['todos','Todos (' + k.contratos + ')'],['aguardando','Aguardando pagamento (' + k.aguardando + ')'],['fechados','Fechados / pagos (' + k.pagos + ')']], G.filtro, function(v){ G.filtro = v; desenharGestor(main, d); }, 'Filtrar contratos')),
+      pills([['todos','Todos (' + k.contratos + ')'],['aguardando','Aguardando pagamento (' + k.aguardando + ')'],['fechados','Fechados / pagos (' + k.pagos + ')'],['cancelados','Cancelados (' + encerrados + ')']], G.filtro, function(v){ G.filtro = v; desenharGestor(main, d); }, 'Filtrar contratos')),
     tabela(['Recebido','Protocolo','Cliente','Tipo','Cidade / UF','Vidas','Valor mensal','Pagamento','Situação'], lista.map(function(c){
       return el('tr', null, td(c.recebido, 'm'), td(c.protocolo, 'm'), td(c.cliente, 'b'), td(c.tipo), td(c.cidade), td(c.vidas), td(brl(c.valor)), td(c.pagamento), el('td', null, badge(c.situacao)));
+    }), 900)));
+
+  // desistências (7 dias) e cancelamentos (aviso de 30 dias)
+  var canc = d.cancelamentos || [], pend = canc.filter(function(c){ return c.pendente; }).length;
+  main.appendChild(el('section', { class: 'card', id: 'cancelamentos' },
+    el('div', { class: 'row' }, el('h2', null, 'Desistências e cancelamentos'),
+      pend ? el('span', { class: 'badge b-bad' }, pend + (pend === 1 ? ' reembolso pendente' : ' reembolsos pendentes')) : null),
+    el('p', { class: 'note' }, 'O cliente pede pelo app ou pela área de acesso. Até 7 dias: estorno automático e cancelamento na hora. Depois: cancelamento sem multa com aviso de 30 dias. Lembre de desativar as vidas nos parceiros.'),
+    tabela(['Pedido em','Protocolo','Cliente','Tipo','Benefícios até','Reembolso'], canc.map(function(c){
+      return el('tr', null, td(c.pedido, 'm'), td(c.protocolo, 'm'), td(c.cliente, 'b'), td(c.tipo), td(c.fim || '—'),
+        el('td', null, c.pendente ? el('span', { class: 'badge b-bad', style: 'margin-bottom:4px' }, 'Pendente: ação sua') : null, el('div', { style: 'font-size:12.5px;color:#475569;max-width:460px;word-break:break-word' }, c.reembolso)));
     }), 900)));
 
   // regiões + financeiro
@@ -401,7 +417,8 @@ function empresa(d){
     kpi(prox ? 'Próxima fatura' : 'Mensalidade', prox ? brl(prox.valor) : (c ? brl(c.valor) : '—'), prox ? prox.forma + ' · vence em ' + prox.vencimento : (c ? c.pagamento + ' · ' + c.vencimento : '')),
     el('div', { class: 'kpi' }, el('span', null, 'Situação do pagamento'), el('div', null, badge(c ? c.situacao : '—')),
       prox && seguro(prox.boleto || prox.pagar) ? el('a', { href: seguro(prox.boleto || prox.pagar), target: '_blank', rel: 'noopener noreferrer', style: 'font-size:13.5px;font-weight:600;text-decoration:none' }, 'Baixar boleto / pagar (2ª via)') : null),
-    el('div', { class: 'kpi' }, el('span', null, 'Contrato'), el('strong', { class: 'num', style: 'font-size:17px;font-weight:600' }, 'Nacional Premium'), btnPdf)));
+    el('div', { class: 'kpi' }, el('span', null, 'Contrato'), el('strong', { class: 'num', style: 'font-size:17px;font-weight:600' }, 'Nacional Premium'), btnPdf, linkCancelamento(d.cancelamento))));
+  var encerrado = d.cancelamento && (d.cancelamento.estado === 'desistiu' || d.cancelamento.estado === 'cancelado');
 
   // beneficiários
   var aberto = false, area = el('div');
@@ -437,7 +454,7 @@ function empresa(d){
     return el('tr', null, td(b.nome, 'b'), td(b.cpf, 'm'), td(b.tipo === 'Dependente' ? 'Dependente de ' + b.titular : 'Titular'), td(plano), td(b.desde, 'm'), el('td', { style: 'text-align:right' }, bx));
   });
   page.appendChild(el('section', { class: 'card' },
-    el('div', { class: 'row' }, el('h2', null, 'Beneficiários'), el('button', { type: 'button', class: 'btn', on: { click: function(){ if(aberto) return; aberto = true; area.appendChild(formIncluir()); } } }, '+ Incluir beneficiário')),
+    el('div', { class: 'row' }, el('h2', null, 'Beneficiários'), encerrado ? null : el('button', { type: 'button', class: 'btn', on: { click: function(){ if(aberto) return; aberto = true; area.appendChild(formIncluir()); } } }, '+ Incluir beneficiário')),
     area, m, tabela(['Nome','CPF','Tipo','Plano','Desde',''], linhas, 720)));
 
   // financeiro
@@ -449,6 +466,7 @@ function empresa(d){
         el('td', null, u ? el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', style: 'font-weight:600;text-decoration:none' }, p.aberto ? 'Pagar / 2ª via' : 'Comprovante') : '—'));
     }), 560),
     el('p', { class: 'note' }, 'Dúvidas sobre a fatura? WhatsApp (11) 92592-3668.')));
+  if(d.cancelamento) page.appendChild(secCancelamento(d.cancelamento));
 }
 
 /* =============================== CLIENTE =============================== */
@@ -456,7 +474,7 @@ function cliente(d){
   app.appendChild(topo(d.nome));
   var page = el('main', { class: 'page', style: 'max-width:1080px' }); app.appendChild(page);
   page.appendChild(el('div', null, el('p', { class: 'eyebrow' }, 'Acesso Cliente'), el('h1', null, 'Olá, ' + String(d.nome).split(' ')[0])));
-  if(d.semCadastro){ page.appendChild(el('section', { class: 'card' }, el('p', { class: 'empty' }, 'Ainda não encontramos o seu cadastro de beneficiário. Fale com o SAC pelo WhatsApp (11) 92592-3668.'))); return; }
+  if(d.semCadastro){ page.appendChild(d.cancelamento ? secCancelamento(d.cancelamento) : el('section', { class: 'card' }, el('p', { class: 'empty' }, 'Ainda não encontramos o seu cadastro de beneficiário. Fale com o SAC pelo WhatsApp (11) 92592-3668.'))); return; }
   var k = d.carteirinha, wa = 'https://wa.me/' + d.sacWhatsapp + '?text=' + encodeURIComponent('Olá! Sou cliente Viva+ (protocolo ' + d.dados.protocolo + ') e preciso de ajuda.');
   var btnPdf = d.temContrato ? el('button', { type: 'button', style: 'background:#F1F5F9;color:#334155', on: { click: function(){ baixarContrato(btnPdf); } } }, 'Contrato (PDF)') : null;
   var proxima = (d.pagamentos || []).filter(function(p){ return p.aberto; }).slice(-1)[0];
@@ -493,6 +511,7 @@ function cliente(d){
           el('span', { style: 'align-self:center;font-size:13px;color:#334155' }, [x.tele ? 'Telemedicina' : '', x.odonto ? 'Odonto' : ''].filter(Boolean).join(' + ')));
       }) : el('p', { class: 'empty' }, 'Sem dependentes.'),
       pl.valor != null ? el('div', { class: 'dl', style: 'border:0;border-top:1px solid #F1F5F9;padding-top:12px' }, el('span', null, 'Valor mensal'), el('span', { style: 'font-weight:600' }, brl(pl.valor) + (pl.vencimento ? ' · ' + pl.vencimento.toLowerCase() : ''))) : null)));
+  if(d.cancelamento) page.appendChild(secCancelamento(d.cancelamento));
 }
 
 /* =============================== FINANCEIRO =============================== */
@@ -515,6 +534,79 @@ function financeiro(d){
         el('td', null, u ? el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', style: 'font-weight:600;text-decoration:none' }, h.aberto ? '2ª via' : 'Comprovante') : '—'));
     }), 600),
     el('p', { class: 'note' }, 'Pagamentos processados com segurança pelo Asaas. Dúvidas: WhatsApp (11) 92592-3668.')));
+  if(d.cancelamento) page.appendChild(secCancelamento(d.cancelamento));
+}
+
+/* ================= DESISTÊNCIA (7 DIAS) / CANCELAMENTO DO PLANO ================= */
+var AVISO_CANC = null;   // resposta do último pedido: fica visível por alguns segundos depois de atualizar a tela
+function linkCancelamento(info){
+  if(!info || (info.estado !== 'pode_desistir' && info.estado !== 'pode_cancelar')) return null;
+  return el('button', { type: 'button', class: 'linkbtn', style: 'color:#B91C1C', on: { click: function(){ var x = document.getElementById('cancelar'); if(x) x.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } },
+    info.estado === 'pode_desistir' ? 'Desistir (até ' + info.prazo + ')' : 'Cancelar o plano');
+}
+function comoDevolve(forma){
+  forma = String(forma || '');
+  if(/Boleto/i.test(forma)) return 'Como o pagamento é por boleto, você informa a sua conta bancária num link seguro do Asaas e recebe o valor por lá.';
+  if(/Cart/i.test(forma)) return 'No cartão, o estorno é automático e aparece na fatura.';
+  return 'No Pix, o valor volta automaticamente para a mesma conta que pagou.';
+}
+function secCancelamento(info){
+  var e = info.estado, m = msgBox(), area = el('div', { class: 'btns' }), titulo, texto, rotulo = '';
+  var rolar = false;
+  if(AVISO_CANC && Date.now() < AVISO_CANC.ate){ msg(m, 'ok', AVISO_CANC.t); rolar = !AVISO_CANC.rolou; AVISO_CANC.rolou = true; }
+  if(e === 'pode_desistir'){
+    titulo = 'Desistir da contratação';
+    texto = 'Você pode desistir até ' + info.prazo + ' e receber de volta tudo o que pagou (direito de arrependimento, art. 49 do Código de Defesa do Consumidor). ' + comoDevolve(info.pagamento) + ' O plano é cancelado na hora e não há novas cobranças.';
+    rotulo = 'Desistir e receber reembolso';
+  } else if(e === 'pode_cancelar'){
+    titulo = 'Cancelar o plano';
+    texto = 'Sem multa, com aviso de 30 dias, como prevê o contrato: se cancelar hoje, os benefícios continuam até ' + info.fim + ' e depois disso não há novas cobranças.';
+    rotulo = 'Cancelar o plano';
+  } else if(e === 'desistiu'){
+    titulo = 'Contrato cancelado (desistência)';
+    texto = 'Pedido feito em ' + info.pedido + '. Não haverá novas cobranças.' + (info.reembolso ? ' Reembolso: ' + info.reembolso + '.' : '');
+  } else if(e === 'cancelamento_agendado'){
+    titulo = 'Cancelamento agendado';
+    texto = 'Pedido feito em ' + info.pedido + '. Os benefícios continuam ativos até ' + info.fim + '; depois disso não haverá novas cobranças.';
+  } else if(e === 'cancelado'){
+    titulo = 'Plano cancelado'; texto = 'Os benefícios foram encerrados em ' + info.fim + '. Quer voltar? Fale com a Viva+ pelo WhatsApp (11) 92592-3668.';
+  } else {
+    titulo = 'Pedido em processamento'; texto = 'Recebemos o seu pedido e ele está sendo processado. Dúvidas: WhatsApp (11) 92592-3668.';
+  }
+  var box = el('section', { class: 'card canc', id: 'cancelar', 'aria-label': titulo }, el('h2', null, titulo), el('p', null, texto), m, area);
+  if(seguro(info.linkReembolso)) area.appendChild(el('a', { class: 'btn', href: seguro(info.linkReembolso), target: '_blank', rel: 'noopener noreferrer' }, 'Informar conta para reembolso'));
+  if(rotulo){
+    var abrir = el('button', { type: 'button', class: 'btn redout', on: { click: function(){ confirmar(); } } }, rotulo);
+    area.appendChild(abrir);
+  }
+  function confirmar(){
+    var motivo = el('textarea', { maxlength: '300', placeholder: 'Se quiser, conte o motivo (ajuda a melhorar o serviço)' });
+    var ok = el('button', { type: 'button', class: 'btn red' }, e === 'pode_desistir' ? 'Confirmar desistência' : 'Confirmar cancelamento');
+    var volta = el('button', { type: 'button', class: 'btn gray', on: { click: function(){ form.remove(); area.style.display = ''; } } }, 'Voltar');
+    var m2 = msgBox();
+    var form = el('div', { class: 'form', role: 'group', 'aria-label': 'Confirmação' },
+      el('strong', null, e === 'pode_desistir' ? 'Confirma a desistência?' : 'Confirma o cancelamento?'),
+      el('p', null, e === 'pode_desistir'
+        ? 'O contrato ' + info.protocolo + ' será cancelado agora, junto com os dependentes/beneficiários, e o valor pago será devolvido. ' + comoDevolve(info.pagamento)
+        : 'Os benefícios do contrato ' + info.protocolo + ' continuam até ' + info.fim + '. Mensalidades com vencimento até essa data continuam valendo; depois dela não há novas cobranças.'),
+      el('label', { class: 'f' }, 'Motivo (opcional)', motivo),
+      el('div', { class: 'btns' }, ok, volta), m2);
+    ok.addEventListener('click', function(){
+      ocupado(ok, true, 'Enviando…'); volta.disabled = true;
+      api({ api: 'cancelar', confirmar: 'sim', motivo: motivo.value }).then(function(r){
+        if(!r.ok){ ocupado(ok, false); volta.disabled = false; msg(m2, 'err', r.erro || 'Não foi possível concluir agora. Tente de novo.'); if(r.cancelamento) setTimeout(recarregarTudo, 2500); return; }
+        AVISO_CANC = { t: r.mensagem, ate: Date.now() + 60000, rolou: false }; recarregarTudo();
+      });
+    });
+    area.style.display = 'none'; box.appendChild(form); motivo.focus();
+  }
+  if(rolar) setTimeout(function(){ box.scrollIntoView({ block: 'center' }); }, 0);
+  return box;
+}
+function recarregarTudo(){
+  var f = document.querySelector('#cancelar .form'); if(f) f.remove();
+  try { sessionStorage.removeItem(chaveCache()); } catch(e){}
+  carregar();
 }
 
 carregar();
