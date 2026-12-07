@@ -428,7 +428,7 @@ form.hide{display:none}
           </ul>
         </div>
       </div>
-      <div class="depbox"><b>Dependentes</b> (até 4 por titular): cada um escolhe <b>Telemedicina + R$ 14,90</b> e/ou <b>Odonto + R$ 14,90</b> — uma opção ou as duas.</div>
+      <div class="depbox"><b>Dependentes</b> (até 4 por titular): <b>R$ 29,90 por mês cada</b>, com os mesmos benefícios do titular, exceto a Assistência Funeral e o Bem-estar, que são só do titular.</div>
       <p class="info" style="margin:12px 0 0">Carências: odontologia, sem carência; telemedicina, 48 horas úteis após a adesão; Assistência Funeral, 24 horas (morte acidental), 180 dias (qualquer causa) e 24 meses (suicídio), para titular de 18 a 75 anos na contratação. Os detalhes estão no contrato.</p>
     </section>
 
@@ -444,7 +444,7 @@ form.hide{display:none}
           <button type="button" id="bulkAdd">Adicionar</button>
         </div>
       </div>
-      <p class="rule">Até <b>4 dependentes por titular</b>. Cada dependente pode ter telemedicina, odonto ou as duas.</p>
+      <p class="rule">Até <b>4 dependentes por titular</b>, a <b>R$ 29,90 por mês</b> cada, com os mesmos benefícios do titular.</p>
     </section>
 
     <section class="card">
@@ -689,8 +689,7 @@ var CONFIG = {
 
   // Preço por vida/mês do plano Nacional Premium
   precoTitular: 44.90,     // titular / colaborador (tudo incluso, com odonto)
-  precoDepTele: 14.90,     // por dependente: telemedicina
-  precoDepOdonto: 14.90,   // por dependente: odonto
+  precoDep: 29.90,         // por dependente: mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar)
   maxDependentes: 4,       // por titular
 
   // URL do App da Web do Google Apps Script (termina em /exec).
@@ -727,7 +726,7 @@ function plural(n, s, p){ return n + ' ' + (n === 1 ? s : p); }
 var S = { tipo: null, grupos: [] };   // grupo = titular/colaborador { odonto, deps:[{parentesco, menor, odonto}] }
 var uid = 0;
 function novoGrupo(){ return { id: ++uid, odonto: true, deps: [] }; }   // titular sempre com tudo incluso (inclui odonto)
-function novoDep(){ return { id: ++uid, parentesco: '', menor: null, tele: true, odonto: false }; }
+function novoDep(){ return { id: ++uid, parentesco: '', menor: null, tele: true, odonto: true }; }   // dependente: mesmos benefícios do titular
 
 document.querySelectorAll('.tipo button').forEach(function(b){
   b.addEventListener('click', function(){ escolherTipo(b.dataset.tipo); });
@@ -753,15 +752,15 @@ function aplicarRegra(g){
   });
 }
 function precoVida(){ return CONFIG.precoTitular; }
-function precoDep(d){ return (d.tele ? CONFIG.precoDepTele : 0) + (d.odonto ? CONFIG.precoDepOdonto : 0); }
-function opcoesDep(d){ return d.tele && d.odonto ? 'Telemedicina + Odonto' : d.odonto ? 'Só odonto' : 'Só telemedicina'; }
+function precoDep(d){ return CONFIG.precoDep; }
+function opcoesDep(d){ return 'Mesmos benefícios do titular'; }
 function totais(){
   var tc = 0, ts = 0, dt = 0, dodo = 0, nd = 0;
   S.grupos.forEach(function(g){
     g.odonto ? tc++ : ts++;
-    g.deps.forEach(function(d){ nd++; if(d.tele) dt++; if(d.odonto) dodo++; });
+    g.deps.forEach(function(d){ nd++; dt++; dodo++; });   // todo dependente tem telemedicina + odonto
   });
-  var total = (tc + ts) * CONFIG.precoTitular + dt * CONFIG.precoDepTele + dodo * CONFIG.precoDepOdonto;
+  var total = (tc + ts) * CONFIG.precoTitular + nd * CONFIG.precoDep;
   var comOd = tc + dodo;
   return { vidas: tc + ts + nd, titulares: tc + ts, titCom: tc, titSem: ts, dependentes: nd, depTele: dt, depOdonto: dodo,
            com: comOd, sem: tc + ts + nd - comOd, total: Math.round(total * 100) / 100 };
@@ -781,8 +780,7 @@ function depHtml(g, d, i){
     '</div>' +
     '<div class="vida-row" style="margin-top:10px">' +
       '<div class="opts">' +
-        swHtml(d.tele, false, 'dtele', 'Telemedicina <small>+ ' + money(CONFIG.precoDepTele) + '</small>') +
-        swHtml(d.odonto, false, 'dodonto', 'Odonto <small>+ ' + money(CONFIG.precoDepOdonto) + '</small>') +
+        '<span class="tag od">Mesmos benefícios do titular</span>' +
       '</div>' +
       '<span class="preco" style="margin-left:auto">' + money(precoDep(d)) + '</span>' +
       '<button type="button" class="rm" data-act="rmdep">Remover</button>' +
@@ -853,8 +851,7 @@ function atualizarResumo(){
   var t = totais(), L = [];
   function ln(q, txt, preco){ if(q) L.push('<div class="ln"><span>' + q + ' × ' + txt + ' (' + money(preco) + ')</span><b>' + money(q * preco) + '</b></div>'); }
   ln(t.titulares, t.titulares === 1 ? 'titular com tudo incluso' : 'titulares com tudo incluso', CONFIG.precoTitular);
-  ln(t.depTele, 'telemedicina de dependente', CONFIG.precoDepTele);
-  ln(t.depOdonto, 'odonto de dependente', CONFIG.precoDepOdonto);
+  ln(t.dependentes, t.dependentes === 1 ? 'dependente com os mesmos benefícios' : 'dependentes com os mesmos benefícios', CONFIG.precoDep);
   $('resumo').innerHTML = L.join('');
   var tv = plural(t.vidas, 'vida', 'vidas');
   $('rsVidas').textContent = tv; $('rsTotal').textContent = money(t.total);
@@ -1037,8 +1034,7 @@ function montarTela2(){
   $('fVidas').textContent = plural(t.titulares, 'titular', 'titulares') + ' + ' + plural(t.dependentes, 'dependente', 'dependentes');
   $('fDet').textContent = [
     t.titulares ? plural(t.titulares, 'titular', 'titulares') + ' com tudo incluso (' + money(CONFIG.precoTitular) + ')' : '',
-    t.depTele ? t.depTele + ' telemedicina dep. (' + money(CONFIG.precoDepTele) + ')' : '',
-    t.depOdonto ? t.depOdonto + ' odonto dep. (' + money(CONFIG.precoDepOdonto) + ')' : ''
+    t.dependentes ? plural(t.dependentes, 'dependente', 'dependentes') + ' com os mesmos benefícios (' + money(CONFIG.precoDep) + ')' : ''
   ].filter(Boolean).join(' · ');
   $('fTotal').textContent = money(t.total);
 
@@ -1162,7 +1158,7 @@ function collect(){
       titularesComOdonto: t.titCom, titularesSemOdonto: t.titSem, depTelemedicina: t.depTele, depOdonto: t.depOdonto,
       comOdonto: t.com, semOdonto: t.sem,
       precoComOdonto: CONFIG.precoTitular, precoSemOdonto: CONFIG.precoTitular,
-      precoDepTele: CONFIG.precoDepTele, precoDepOdonto: CONFIG.precoDepOdonto,
+      precoDep: CONFIG.precoDep,
       valorMensal: t.total, pagamento: val('pgto'), vencimento: val('venc')
     },
     aceites: { contrato: true, lgpd: true, veracidade: true },
@@ -1207,7 +1203,7 @@ function toText(x){
       'E-mail: ' + t.email, 'Celular: ' + t.celular, 'Endereço: ' + t.endereco + ' — ' + t.cidade + '/' + t.uf + ' — CEP ' + t.cep);
     if(x.dependentes.length){
       L.push('', '*Dependentes (' + x.dependentes.length + ')*');
-      x.dependentes.forEach(function(d, i){ L.push((i+1) + '. ' + d.nome + ' — ' + d.cpf + ' — ' + dataBR(d.nascimento) + ' — ' + d.parentesco + ' — ' + (d.tele && d.odonto ? 'telemedicina + odonto' : d.odonto ? 'só odonto' : 'só telemedicina')); });
+      x.dependentes.forEach(function(d, i){ L.push((i+1) + '. ' + d.nome + ' — ' + d.cpf + ' — ' + dataBR(d.nascimento) + ' — ' + d.parentesco + ' — mesmos benefícios do titular'); });
     }
   } else {
     var e = x.empresa;
@@ -1215,7 +1211,7 @@ function toText(x){
       'Endereço: ' + e.endereco + ' — ' + e.cidade + '/' + e.uf + ' — CEP ' + e.cep,
       'Representante: ' + x.representante.nome + ' (' + x.representante.cargo + ') — CPF ' + x.representante.cpf, 'RH: ' + x.rh.nome + ' (' + x.rh.cargo + ')', '',
       '*Beneficiários (' + x.beneficiarios.length + ')*');
-    x.beneficiarios.forEach(function(b, i){ L.push((i+1) + '. ' + b.nome + ' — ' + b.cpf + ' — ' + b.tipo + (b.tipo === 'Dependente' ? ' (' + b.parentesco + ' de ' + b.titular + ') — ' + (b.tele && b.odonto ? 'telemedicina + odonto' : b.odonto ? 'só odonto' : 'só telemedicina') : ' — tudo incluso')); });
+    x.beneficiarios.forEach(function(b, i){ L.push((i+1) + '. ' + b.nome + ' — ' + b.cpf + ' — ' + b.tipo + (b.tipo === 'Dependente' ? ' (' + b.parentesco + ' de ' + b.titular + ') — mesmos benefícios do titular' : ' — tudo incluso')); });
   }
   var p = x.plano;
   L.push('', '*Plano Nacional Premium*', 'Vidas: ' + p.vidas + ' (' + p.titulares + (p.titulares === 1 ? ' titular' : ' titulares') + ', ' + p.dependentes + (p.dependentes === 1 ? ' dependente' : ' dependentes') + ')',

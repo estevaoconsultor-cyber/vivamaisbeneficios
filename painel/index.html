@@ -428,21 +428,18 @@ function empresa(d){
     var tipo = el('select', null, el('option', { value: 'Titular' }, 'Titular (colaborador)'), el('option', { value: 'Dependente' }, 'Dependente'));
     var titular = el('select', null, tit.map(function(t){ return el('option', { value: t.nome }, t.nome); }));
     var parent = el('select', null, ['Cônjuge / companheiro(a)','Filho(a)','Enteado(a)','Pai / mãe','Outro'].map(function(x){ return el('option', { value: x }, x); }));
-    var tele = el('input', { type: 'checkbox', checked: true }), odo = el('input', { type: 'checkbox' });
     var depBox = el('div', { class: 'fields', style: 'display:none' }, el('label', { class: 'f' }, 'Titular', titular), el('label', { class: 'f' }, 'Parentesco', parent));
-    var teleBox = el('label', { class: 'c', style: 'display:none' }, tele, 'Telemedicina (R$ 14,90)');
-    var odoBox = el('label', { class: 'c', style: 'display:none' }, odo, 'Odonto (R$ 14,90)');
-    tipo.addEventListener('change', function(){ var dep = tipo.value === 'Dependente'; depBox.style.display = dep ? '' : 'none'; teleBox.style.display = dep ? '' : 'none'; odoBox.style.display = dep ? '' : 'none'; });
+    tipo.addEventListener('change', function(){ depBox.style.display = tipo.value === 'Dependente' ? '' : 'none'; });
     var btn = el('button', { type: 'button', class: 'btn', on: { click: function(){
       ocupado(btn, true, 'Incluindo…');
-      api({ api: 'benefIncluir', dados: { nome: nome.value, cpf: cpf.value, nascimento: nasc.value, tipo: tipo.value, titular: titular.value, parentesco: parent.value, tele: tele.checked, odonto: tipo.value === 'Titular' ? true : odo.checked } }).then(function(r){
+      api({ api: 'benefIncluir', dados: { nome: nome.value, cpf: cpf.value, nascimento: nasc.value, tipo: tipo.value, titular: titular.value, parentesco: parent.value, tele: true, odonto: true } }).then(function(r){
         ocupado(btn, false);
         if(r.ok){ msg(m, 'ok', 'Beneficiário incluído. Ele entra na próxima fatura.'); setTimeout(carregar, 1400); } else msg(m, 'err', r.erro);
       }); } } }, 'Incluir');
     return el('div', { class: 'form' },
       el('div', { class: 'fields' }, el('label', { class: 'f' }, 'Nome completo', nome), el('label', { class: 'f' }, 'CPF', cpf), el('label', { class: 'f' }, 'Nascimento', nasc), el('label', { class: 'f' }, 'Tipo', tipo)),
-      depBox, el('div', { style: 'display:flex;flex-wrap:wrap;gap:18px' }, teleBox, odoBox),
-      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso (R$ 44,90). Dependente: R$ 14,90 por serviço escolhido (telemedicina e/ou odonto). A inclusão entra na próxima fatura.'),
+      depBox,
+      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso (R$ 44,90). Dependente: R$ 29,90 por mês, com os mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar), até 4 por titular. A inclusão entra na próxima fatura.'),
       el('div', { class: 'btns' }, btn, el('button', { type: 'button', class: 'btn gray', on: { click: function(){ aberto = false; area.textContent = ''; } } }, 'Cancelar')));
   }
   var linhas = d.beneficiarios.map(function(b){
@@ -451,7 +448,7 @@ function empresa(d){
       ocupado(bx, true, '…');
       api({ api: 'benefExcluir', cpf: b.id }).then(function(r){ if(r.ok) carregar(); else { ocupado(bx, false); msg(m, 'err', r.erro); } });
     } } }, 'Excluir');
-    var plano = b.tipo === 'Titular' ? (b.odonto ? 'Tudo incluso' : 'Telemedicina') : [b.tele ? 'Telemedicina' : '', b.odonto ? 'Odonto' : ''].filter(Boolean).join(' + ');
+    var plano = b.tipo === 'Titular' ? (b.odonto ? 'Tudo incluso' : 'Telemedicina') : (b.tele && b.odonto ? 'Mesmos benefícios do titular' : [b.tele ? 'Telemedicina' : '', b.odonto ? 'Odonto' : ''].filter(Boolean).join(' + '));
     return el('tr', null, td(b.nome, 'b'), td(b.cpf, 'm'), td(b.tipo === 'Dependente' ? 'Dependente de ' + b.titular : 'Titular'), td(plano), td(b.desde, 'm'), el('td', { style: 'text-align:right' }, bx));
   });
   page.appendChild(el('section', { class: 'card' },
@@ -511,7 +508,7 @@ function cliente(d){
         pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Assistência Funeral') : null, el('span', { class: 'tag' }, 'Clube de vantagens')),
       d.dependentes.length ? d.dependentes.map(function(x){
         return el('div', { class: 'dep' }, el('div', null, el('strong', { style: 'font-weight:600;font-size:14.5px' }, x.nome), el('small', null, x.parentesco + ' · CPF ' + x.cpf)),
-          el('span', { style: 'align-self:center;font-size:13px;color:#334155' }, [x.tele ? 'Telemedicina' : '', x.odonto ? 'Odonto' : ''].filter(Boolean).join(' + ')));
+          el('span', { style: 'align-self:center;font-size:13px;color:#334155' }, x.tele && x.odonto ? 'Mesmos benefícios do titular' : [x.tele ? 'Telemedicina' : '', x.odonto ? 'Odonto' : ''].filter(Boolean).join(' + ')));
       }) : el('p', { class: 'empty' }, 'Sem dependentes.'),
       pl.valor != null ? el('div', { class: 'dl', style: 'border:0;border-top:1px solid #F1F5F9;padding-top:12px' }, el('span', null, 'Valor mensal'), el('span', { style: 'font-weight:600' }, brl(pl.valor) + (pl.vencimento ? ' · ' + pl.vencimento.toLowerCase() : ''))) : null)));
   if(d.cancelamento) page.appendChild(secCancelamento(d.cancelamento));
