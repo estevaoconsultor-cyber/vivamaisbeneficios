@@ -615,6 +615,20 @@
           gap: 40px;
         }
       }
+      /* Enquanto os blocos não aparecem (efeito de entrada), não deixa a página alargar para o lado */
+      .nr1 {
+        overflow-x: hidden;
+        overflow-x: clip;
+      }
+      /* Celular: o botão de texto longo não pode alargar a coluna além da tela */
+      @media (max-width: 900px) {
+        .nr1-grid > * {
+          min-width: 0;
+        }
+        .nr1-solution .btn {
+          white-space: normal;
+        }
+      }
       .nr1-block {
         margin-bottom: 32px;
       }
@@ -2696,7 +2710,6 @@
           <a href="#hero">Início</a>
           <a href="#pilares">Benefícios</a>
           <a href="#empresas">Para Empresas</a>
-          <a href="#nr1">NR1</a>
           <a href="#plano">Planos</a>
           <a href="#contato">Contato</a>
         </nav>
@@ -2762,7 +2775,7 @@
           <div class="proof-item"><span class="em">⏱️</span><span class="label">Atendimento 24/7</span></div>
           <div class="proof-item"><span class="em">💊</span><span class="label">+25.000 Farmácias</span></div>
           <div class="proof-item"><span class="em">🎁</span><span class="label">+21.000 Descontos</span></div>
-          <div class="proof-item"><span class="em">✅</span><span class="label">100% Compliance NR1</span></div>
+          <div class="proof-item"><span class="em">🦷</span><span class="label">Odonto sem carência</span></div>
           <div class="proof-item"><span class="em">🔒</span><span class="label">LGPD Certificado</span></div>
         </div>
       </div>
