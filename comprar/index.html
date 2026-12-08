@@ -1279,6 +1279,32 @@ setLink('lnkSacUrl', CONFIG.sacUrl); setLink('lnkSacMail', CONFIG.sacEmail ? 'ma
 if(!CONFIG.appAndroid && !CONFIG.appIos) $('appLinks').style.display = 'none';
 if(!CONFIG.sacWhatsapp && !CONFIG.sacUrl && !CONFIG.sacEmail) $('sacLinks').style.display = 'none';
 
+/* ---------- origem do cliente: de qual anúncio ele veio (utm_*, gclid, fbclid...) vai junto com a contratação ---------- */
+function lerOrigem(){
+  var o = {};
+  try {
+    var q = location.search.replace(/^\?/, '').split('&');
+    for (var i = 0; i < q.length; i++) {
+      var kv = q[i].split('='), k = (kv[0] || '').toLowerCase();
+      if (kv[1] && /^(utm_(source|medium|campaign|content|term)|gclid|gbraid|wbraid|fbclid|ttclid|msclkid)$/.test(k)) {
+        var val = decodeURIComponent(kv[1].replace(/\+/g, ' ')).replace(/[^A-Za-z0-9_. \-À-ÿ]/g, '').slice(0, 100);
+        if (val) o[k] = val;
+      }
+    }
+  } catch (e) {}
+  try {
+    if (Object.keys(o).length) sessionStorage.setItem('vivaOrigem', JSON.stringify(o));   // se a página for recarregada sem os parâmetros, a origem não se perde
+    else {
+      var salvo = JSON.parse(sessionStorage.getItem('vivaOrigem') || 'null');
+      if (salvo && typeof salvo === 'object') return salvo;
+      var h = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '';
+      if (h && h !== location.hostname.replace(/^www\./, '')) o.ref = h.slice(0, 80);   // sem anúncio: o site de onde veio
+    }
+  } catch (e) {}
+  return o;
+}
+var ORIGEM = lerOrigem();
+
 /* ---------- envio ---------- */
 $('s2').addEventListener('submit', function(e){
   e.preventDefault();
@@ -1290,7 +1316,7 @@ $('s2').addEventListener('submit', function(e){
   if(!ok){ var first = document.querySelector('#s2 .bad'); if(first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
 
   var sendErr = $('sendErr'); sendErr.classList.remove('on');
-  var data = collect(); data.protocolo = gerarProtocolo();
+  var data = collect(); data.protocolo = gerarProtocolo(); data.origem = ORIGEM;
   var btn = $('btn'), txtBtn = btn.textContent;
   btn.disabled = true; btn.textContent = 'Enviando...';
   var wait = $('wait'), etapas = [
