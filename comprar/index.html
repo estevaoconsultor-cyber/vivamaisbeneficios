@@ -481,6 +481,7 @@ form.hide{display:none}
       <div><label for="rgorg">Órgão emissor / UF</label><input type="text" id="rgorg" placeholder="SSP/SP"><div class="err" data-for="rgorg">Informe o órgão emissor.</div></div>
       <div><label for="email">E-mail</label><input type="email" id="email" autocomplete="email" placeholder="voce@email.com"><div class="err" data-for="email">Informe um e-mail válido.</div></div>
       <div><label for="fone">Celular (WhatsApp)</label><input type="tel" id="fone" inputmode="tel" placeholder="(00) 00000-0000" maxlength="15"><div class="err" data-for="fone">Informe seu celular com DDD.</div></div>
+      <div class="full"><p class="hint">Ao informar seu e-mail ou WhatsApp, você aceita que a Viva+ entre em contato para ajudar a concluir sua contratação.</p></div>
       <div class="full"><label for="end">Endereço <span class="opt">— rua, número, complemento e bairro</span></label><input type="text" id="end" autocomplete="street-address"><div class="err" data-for="end">Informe seu endereço.</div></div>
       <div><label for="cidade">Cidade</label><input type="text" id="cidade"><div class="err" data-for="cidade">Informe sua cidade.</div></div>
       <div><label for="uf">Estado</label><select id="uf" class="uf-sel"><option value="">Selecione</option></select><div class="err" data-for="uf">Selecione seu estado.</div></div>
@@ -503,6 +504,7 @@ form.hide{display:none}
       <div><label for="cnpj">CNPJ</label><input type="text" id="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" maxlength="18"><div class="err" data-for="cnpj">Informe um CNPJ válido.</div></div>
       <div><label for="pjEmail">E-mail da empresa</label><input type="email" id="pjEmail" placeholder="rh@empresa.com.br"><div class="err" data-for="pjEmail">Informe um e-mail válido. É para ele que enviaremos o contrato.</div></div>
       <div><label for="pjFone">Telefone / WhatsApp</label><input type="tel" id="pjFone" inputmode="tel" placeholder="(00) 00000-0000" maxlength="15"><div class="err" data-for="pjFone">Informe o telefone com DDD.</div></div>
+      <div class="full"><p class="hint">Ao informar seu e-mail ou WhatsApp, você aceita que a Viva+ entre em contato para ajudar a concluir sua contratação.</p></div>
       <div class="full"><label for="pjEnd">Endereço <span class="opt">— rua, número, complemento e bairro</span></label><input type="text" id="pjEnd"><div class="err" data-for="pjEnd">Informe o endereço.</div></div>
       <div><label for="pjCidade">Cidade</label><input type="text" id="pjCidade"><div class="err" data-for="pjCidade">Informe a cidade.</div></div>
       <div><label for="pjUf">Estado</label><select id="pjUf" class="uf-sel"><option value="">Selecione</option></select><div class="err" data-for="pjUf">Selecione o estado.</div></div>
@@ -1304,6 +1306,174 @@ $('s2').addEventListener('submit', function(e){
 (function(){
   var m = location.search.match(/[?&]tipo=(pf|pj)/);
   if(m) escolherTipo(m[1]);
+})();
+</script>
+
+<script>
+/* =====================================================================
+   Acompanhamento do carrinho (CRM da Viva+)
+   Só avisa a equipe em que etapa a pessoa parou, depois que ela deixa um e-mail
+   ou celular. Nada aqui altera o formulário; qualquer falha é ignorada.
+   ===================================================================== */
+(function(){
+  try {
+    var URL_CRM = 'https://kdvydcfpgbqwzpeqbpvb.supabase.co/functions/v1/viva-carrinho';
+    var CHAVE = 'vb_carrinho', VALIDADE = 7 * 24 * 3600 * 1000, MAX_ENVIOS = 30, ESPERA = 900;
+    var alcance = 1;            // etapa mais avançada que a pessoa viu: 1 dados, 2 documentos, 3 pagamento
+    var enviados = 0, ultimo = '', pendente = null, concluido = false, idMem = '';
+    var NOMES = ['dados', 'documentos', 'pagamento'];
+    var CAMPOS = ['nome', 'email', 'fone', 'cidade', 'uf', 'razao', 'fantasia', 'pjEmail', 'pjFone', 'pjCidade', 'pjUf', 'rhNome', 'repNome', 'pgto'];
+
+    function $$(id){ return document.getElementById(id); }
+    function v(id){ var el = $$(id); return el ? String(el.value || '').trim() : ''; }
+    function emailOk(s){ return s.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s); }
+    function foneOk(s){ var d = String(s).replace(/\D/g, ''); return d.length === 10 || d.length === 11; }
+
+    function novoId(){
+      try {
+        var b = new Uint8Array(18), a = '';
+        crypto.getRandomValues(b);
+        for (var i = 0; i < b.length; i++) a += String.fromCharCode(b[i]);
+        return btoa(a).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (e) {
+        var abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = '';
+        for (var j = 0; j < 24; j++) s += abc.charAt(Math.floor(Math.random() * abc.length));
+        return s;
+      }
+    }
+    function lerId(){
+      try {
+        var raw = localStorage.getItem(CHAVE);
+        if (raw) {
+          var o = JSON.parse(raw);
+          if (o && typeof o.id === 'string' && /^[A-Za-z0-9_-]{12,48}$/.test(o.id) && Date.now() - o.t < VALIDADE) return o.id;
+        }
+      } catch (e) {}
+      var id = idMem || novoId();
+      idMem = id;
+      try { localStorage.setItem(CHAVE, JSON.stringify({ id: id, t: Date.now() })); } catch (e) {}
+      return id;
+    }
+
+    function montar(etapa){
+      var pj = (typeof S !== 'undefined' && S && S.tipo === 'pj');
+      var o = { cart_id: lerId(), etapa: etapa, tipo: pj ? 'pj' : 'pf' };
+      if (pj) {
+        o.nome = v('razao') || v('fantasia');
+        o.contato = v('rhNome') || v('repNome');
+        o.email = v('pjEmail'); o.telefone = v('pjFone'); o.cidade = v('pjCidade'); o.uf = v('pjUf');
+      } else {
+        o.nome = v('nome');
+        o.email = v('email'); o.telefone = v('fone'); o.cidade = v('cidade'); o.uf = v('uf');
+      }
+      if (!emailOk(o.email)) delete o.email;      // só segue contato que parece válido
+      if (!foneOk(o.telefone)) delete o.telefone;
+      ['nome', 'contato', 'cidade', 'uf'].forEach(function(k){ if (!o[k]) delete o[k]; });
+      if (v('pgto')) o.forma_pagamento = v('pgto');
+      try {
+        if (typeof totais === 'function' && S && S.grupos && S.grupos.length) {
+          var t = totais();
+          o.vidas = t.vidas; o.titulares = t.titulares; o.dependentes = t.dependentes; o.valor = t.total;
+        }
+      } catch (e) {}
+      return o;
+    }
+
+    function enviar(etapa, extra){
+      try {
+        if (concluido && etapa !== 'enviado') return;
+        var hp = $$('website');
+        if (hp && hp.value) return;                                  // robô: não registra
+        var o = montar(etapa);
+        if (extra) { for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) o[k] = extra[k]; } }
+        if (!o.email && !o.telefone) return;                         // sem contato não há o que acompanhar
+        var corpo = JSON.stringify(o);
+        if (corpo === ultimo) return;
+        if (etapa !== 'enviado' && enviados >= MAX_ENVIOS) return;
+        ultimo = corpo; enviados++;
+        fetch(URL_CRM, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpo,
+          keepalive: true, credentials: 'omit', mode: 'cors'
+        }).catch(function(){});
+      } catch (e) {}
+    }
+    function disparar(){ if (!concluido) enviar(NOMES[Math.max(alcance, 1) - 1]); }
+    function agendar(){
+      try {
+        if (concluido) return;
+        if (pendente) clearTimeout(pendente);
+        pendente = setTimeout(function(){ pendente = null; disparar(); }, ESPERA);
+      } catch (e) {}
+    }
+    function agora(){
+      try { if (pendente) { clearTimeout(pendente); pendente = null; } disparar(); } catch (e) {}
+    }
+
+    var form = $$('s2');
+    if (form) {
+      var noForm = function(e){ var t = e.target; if (t && t.id && CAMPOS.indexOf(t.id) >= 0) agendar(); };
+      form.addEventListener('focusout', noForm);
+      form.addEventListener('change', noForm);
+    }
+
+    // etapa mais avançada que a pessoa chegou: ou mexeu na seção, ou ficou com ela na tela por um tempo
+    // (passar rolando pela seção, como na volta ao topo da página, não conta)
+    var secoes = [];
+    [['.n-docs', 2], ['.n-pg', 3], ['.n-ac', 3]].forEach(function(a){
+      var el = document.querySelector(a[0]);
+      if (el && el.closest) secoes.push({ step: el.closest('.step'), card: el.closest('section.card'), n: a[1], t: null });
+    });
+    function subir(n){ if (n > alcance) { alcance = n; agendar(); } }
+    if (form) {
+      var porToque = function(e){
+        var t = e.target;
+        if (!t || t.nodeType !== 1) return;
+        for (var i = 0; i < secoes.length; i++) { if (secoes[i].card && secoes[i].card.contains(t)) subir(secoes[i].n); }
+      };
+      form.addEventListener('focusin', porToque);
+      form.addEventListener('click', porToque);
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function(lista){
+        lista.forEach(function(it){
+          for (var i = 0; i < secoes.length; i++) {
+            if (secoes[i].step !== it.target) continue;
+            if (secoes[i].t) { clearTimeout(secoes[i].t); secoes[i].t = null; }
+            if (it.isIntersecting) {
+              (function(s){
+                s.t = setTimeout(function(){ s.t = null; if (form && form.classList.contains('on')) subir(s.n); }, 1000);
+              })(secoes[i]);
+            }
+          }
+        });
+      }, { rootMargin: '0px 0px -35% 0px', threshold: 0 });     // título na parte de cima da tela
+      secoes.forEach(function(s){ if (s.step) io.observe(s.step); });
+    }
+
+    // quem sai da página leva o último estado junto
+    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') agora(); });
+    window.addEventListener('pagehide', agora);
+
+    // contratação concluída: o cartão vai para "Aguardando Pagamento"
+    var feito = $$('done');
+    if (feito && 'MutationObserver' in window) {
+      new MutationObserver(function(){
+        try {
+          if (concluido || !feito.classList.contains('on')) return;
+          var wa = $$('waLink');
+          if (!wa || wa.style.display !== 'none') return;            // seguiu só pelo WhatsApp: continua no carrinho
+          if (pendente) { clearTimeout(pendente); pendente = null; }
+          var ex = {}, pr = ($$('proto') || {}).textContent || '', pb = $$('payBox'), pl = $$('payLink'), fp = v('pgto');
+          if (/^[A-Za-z0-9]{2,8}-[A-Za-z0-9]{3,12}$/.test(pr)) ex.protocolo = pr;
+          if (pb && !pb.hidden && pl && /^https:\/\/([a-z0-9-]+\.)*asaas\.com\//i.test(pl.href)) ex.link_pagamento = pl.href;
+          if (fp) ex.forma_pagamento = fp;
+          enviar('enviado', ex);
+          concluido = true;
+          try { localStorage.removeItem(CHAVE); } catch (e) {}
+        } catch (e) {}
+      }).observe(feito, { attributes: true, attributeFilter: ['class'] });
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
