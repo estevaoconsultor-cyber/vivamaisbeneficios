@@ -373,6 +373,19 @@ form.hide{display:none}
 .ben .err{display:none}
 .ben .err.on{display:block}
 </style>
+<!-- Meta Pixel: conjunto de dados "Viva+ Benefícios - Site" (2446520842752526) -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','2446520842752526');
+fbq('track','PageView');
+fbq('track','InitiateCheckout');
+// Pagamento: clique em "Pagar a 1ª mensalidade" (link do Asaas)
+document.addEventListener('click',function(ev){try{var p=ev.target&&ev.target.closest&&ev.target.closest('#payLink');if(p)fbq('track','AddPaymentInfo');}catch(e){}},true);
+// Contato: clique em qualquer link de WhatsApp
+document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.closest&&ev.target.closest('a[href*="wa.me/"],a[href*="api.whatsapp.com/"]');if(a)fbq('track','Contact');}catch(e){}},true);
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2446520842752526&ev=PageView&noscript=1"></noscript>
+<!-- Fim do Meta Pixel -->
 </head>
 <body>
 
@@ -1368,6 +1381,7 @@ $('s2').addEventListener('submit', function(e){
         if(j && j.ok){
           if(j.protocolo){ data.protocolo = j.protocolo; setWa(); }
           if(j.linkPagamento && /^https:\/\/([a-z0-9-]+\.)*asaas\.com\//i.test(j.linkPagamento)){ $('payLink').href = j.linkPagamento; $('payBox').hidden = false; }
+          try{ if(window.fbq) fbq('track','CompleteRegistration'); }catch(e){}
           finish(true);
         }
         else fail(j && j.erro);
