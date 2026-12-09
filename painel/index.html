@@ -463,7 +463,7 @@ function empresa(d){
       return el('tr', null, td(p.vencimento), td(brl(p.valor)), td(p.forma), el('td', null, badge(p.situacao)),
         el('td', null, u ? el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', style: 'font-weight:600;text-decoration:none' }, p.aberto ? 'Pagar / 2ª via' : 'Comprovante') : '—'));
     }), 560),
-    el('p', { class: 'note' }, 'Dúvidas sobre a fatura? WhatsApp (11) 92592-3668.')));
+    el('p', { class: 'note' }, 'Dúvidas sobre a fatura? WhatsApp (85) 98659-7634.')));
   if(d.cancelamento) page.appendChild(secCancelamento(d.cancelamento));
 }
 
@@ -472,7 +472,7 @@ function cliente(d){
   app.appendChild(topo(d.nome));
   var page = el('main', { class: 'page', style: 'max-width:1080px' }); app.appendChild(page);
   page.appendChild(el('div', null, el('p', { class: 'eyebrow' }, 'Acesso Cliente'), el('h1', null, 'Olá, ' + String(d.nome).split(' ')[0])));
-  if(d.semCadastro){ page.appendChild(d.cancelamento ? secCancelamento(d.cancelamento) : el('section', { class: 'card' }, el('p', { class: 'empty' }, 'Ainda não encontramos o seu cadastro de beneficiário. Fale com o SAC pelo WhatsApp (11) 92592-3668.'))); return; }
+  if(d.semCadastro){ page.appendChild(d.cancelamento ? secCancelamento(d.cancelamento) : el('section', { class: 'card' }, el('p', { class: 'empty' }, 'Ainda não encontramos o seu cadastro de beneficiário. Fale com o SAC pelo WhatsApp (85) 98659-7634.'))); return; }
   var k = d.carteirinha, wa = 'https://wa.me/' + d.sacWhatsapp + '?text=' + encodeURIComponent('Olá! Sou cliente Viva+ (protocolo ' + d.dados.protocolo + ') e preciso de ajuda.');
   var btnPdf = d.temContrato ? el('button', { type: 'button', style: 'background:#F1F5F9;color:#334155', on: { click: function(){ baixarContrato(btnPdf); } } }, 'Contrato (PDF)') : null;
   var proxima = (d.pagamentos || []).filter(function(p){ return p.aberto; }).slice(-1)[0];
@@ -533,7 +533,7 @@ function financeiro(d){
       return el('tr', null, td(h.vencimento), td(brl(h.valor)), td(h.forma), el('td', null, badge(h.situacao)), td(h.pagoEm || '—', 'm'),
         el('td', null, u ? el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', style: 'font-weight:600;text-decoration:none' }, h.aberto ? '2ª via' : 'Comprovante') : '—'));
     }), 600),
-    el('p', { class: 'note' }, 'Pagamentos processados com segurança pelo Asaas. Dúvidas: WhatsApp (11) 92592-3668.')));
+    el('p', { class: 'note' }, 'Pagamentos processados com segurança pelo Asaas. Dúvidas: WhatsApp (85) 98659-7634.')));
   if(d.cancelamento) page.appendChild(secCancelamento(d.cancelamento));
 }
 
@@ -569,9 +569,9 @@ function secCancelamento(info){
     titulo = 'Cancelamento agendado';
     texto = 'Pedido feito em ' + info.pedido + '. Os benefícios continuam ativos até ' + info.fim + '; depois disso não haverá novas cobranças.';
   } else if(e === 'cancelado'){
-    titulo = 'Plano cancelado'; texto = 'Os benefícios foram encerrados em ' + info.fim + '. Quer voltar? Fale com a Viva+ pelo WhatsApp (11) 92592-3668.';
+    titulo = 'Plano cancelado'; texto = 'Os benefícios foram encerrados em ' + info.fim + '. Quer voltar? Fale com a Viva+ pelo WhatsApp (85) 98659-7634.';
   } else {
-    titulo = 'Pedido em processamento'; texto = 'Recebemos o seu pedido e ele está sendo processado. Dúvidas: WhatsApp (11) 92592-3668.';
+    titulo = 'Pedido em processamento'; texto = 'Recebemos o seu pedido e ele está sendo processado. Dúvidas: WhatsApp (85) 98659-7634.';
   }
   var box = el('section', { class: 'card canc', id: 'cancelar', 'aria-label': titulo }, el('h2', null, titulo), el('p', null, texto), m, area);
   if(seguro(info.linkReembolso)) area.appendChild(el('a', { class: 'btn', href: seguro(info.linkReembolso), target: '_blank', rel: 'noopener noreferrer' }, 'Informar conta para reembolso'));
