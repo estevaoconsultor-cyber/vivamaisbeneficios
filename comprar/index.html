@@ -580,55 +580,11 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
     <div id="pjBens"></div>
   </section>
 
-  <!-- Documentos -->
-  <section class="card">
-    <div class="step"><span class="n-docs">3</span><h2>Documentos</h2></div>
-    <div class="secure">
-      <span aria-hidden="true">🔒</span>
-      <div><b>Envio protegido.</b> Os documentos vão direto para um arquivo privado da Viva+ Benefícios, acessado apenas pela equipe de cadastro, e são usados somente para ativar o plano.</div>
-    </div>
-
-    <div class="up pf-only" data-key="doc_titular" data-max="2" data-req="1">
-      <div class="up-head">
-        <div><strong>Documento com foto do titular</strong><small>RG ou CNH — frente e verso (até 2 arquivos)</small></div>
-        <label class="up-btn">Anexar<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple></label>
-      </div>
-      <ul class="up-list"></ul><div class="err"></div>
-    </div>
-    <div class="up pf-only" data-key="comprovante_residencia" data-max="1" data-req="1">
-      <div class="up-head">
-        <div><strong>Comprovante de residência</strong><small>Conta de luz, água, telefone ou internet dos últimos 3 meses</small></div>
-        <label class="up-btn">Anexar<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"></label>
-      </div>
-      <ul class="up-list"></ul><div class="err"></div>
-    </div>
-    <div class="up pf-only" id="upDeps" data-key="doc_dependentes" data-max="8" data-req="0">
-      <div class="up-head">
-        <div><strong>Documentos dos dependentes</strong><small>RG, CNH ou certidão de nascimento de cada dependente</small></div>
-        <label class="up-btn">Anexar<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple></label>
-      </div>
-      <ul class="up-list"></ul><div class="err"></div>
-    </div>
-    <div class="up pj-only" data-key="doc_empresa" data-max="2" data-req="1">
-      <div class="up-head">
-        <div><strong>Cartão CNPJ ou contrato social</strong><small>PDF ou foto legível (até 2 arquivos)</small></div>
-        <label class="up-btn">Anexar<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple></label>
-      </div>
-      <ul class="up-list"></ul><div class="err"></div>
-    </div>
-    <div class="up pj-only" data-key="doc_representante" data-max="2" data-req="1">
-      <div class="up-head">
-        <div><strong>Documento com foto do representante legal</strong><small>RG ou CNH — frente e verso</small></div>
-        <label class="up-btn">Anexar<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple></label>
-      </div>
-      <ul class="up-list"></ul><div class="err"></div>
-    </div>
-    <p class="hint">Formatos aceitos: JPG, PNG, HEIC ou PDF, até 5 MB cada. Fotos tiradas pelo celular são reduzidas automaticamente.</p>
-    <div class="hp" aria-hidden="true">
-      <label for="website">Não preencha este campo</label>
-      <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
-    </div>
-  </section>
+  <!-- Campo oculto anti-robô (não é preenchido por pessoas) -->
+  <div class="hp" aria-hidden="true">
+    <label for="website">Não preencha este campo</label>
+    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+  </div>
 
   <!-- Pagamento -->
   <section class="card">
@@ -675,7 +631,7 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
     <button type="submit" class="send" id="btn">Concluir contratação</button>
     <div class="wait" id="wait" role="status" aria-live="polite">
       <span class="spin" aria-hidden="true"></span>
-      <div><b id="waitTit">Enviando seus dados e documentos…</b><small>Isso pode levar até 30 segundos. Não feche nem atualize esta página.</small></div>
+      <div><b id="waitTit">Enviando seus dados…</b><small>Isso pode levar até 30 segundos. Não feche nem atualize esta página.</small></div>
     </div>
     <div class="sendErr" id="sendErr"></div>
   </section>
@@ -1225,14 +1181,8 @@ function montarTela2(){
 
   // numeração das etapas
   var n = pf ? (S.grupos[0].deps.length ? 3 : 2) : 4;
-  document.querySelector('.n-docs').textContent = n;
-  document.querySelector('.n-pg').textContent = n + 1;
-  document.querySelector('.n-ac').textContent = n + 2;
-
-  // documentos dos dependentes (PF)
-  var temDep = pf && S.grupos[0].deps.length > 0;
-  $('upDeps').classList.toggle('hidden', !temDep);
-  $('upDeps').dataset.req = temDep ? '1' : '0';
+  document.querySelector('.n-pg').textContent = n;
+  document.querySelector('.n-ac').textContent = n + 1;
 
   // formas de pagamento: boleto só para empresa
   var pg = $('pgto'), atual = pg.value;
@@ -1277,81 +1227,6 @@ function validarBen(b){
     marca('b-cel', isDep ? (v.celular && onlyNum(v.celular).length < 10) : onlyNum(v.celular).length < 10);
   }
   return ok;
-}
-
-/* ---------- documentos (anexos) ---------- */
-var UP_MAX_BYTES = 5 * 1024 * 1024, UP_TOTAL_BYTES = 20 * 1024 * 1024;
-var UP_TYPES = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
-var anexos = {};
-function fileToB64(file){
-  return new Promise(function(res, rej){
-    var r = new FileReader();
-    r.onload = function(){ res({ nome:file.name, tipo:file.type || 'application/octet-stream', dados:String(r.result).split(',')[1], tamanho:file.size }); };
-    r.onerror = rej; r.readAsDataURL(file);
-  });
-}
-function prepFile(file){
-  if(!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1200000) return fileToB64(file);
-  return new Promise(function(res){
-    var url = URL.createObjectURL(file), img = new Image();
-    img.onload = function(){
-      var s = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      var d = c.toDataURL('image/jpeg', 0.82);
-      res({ nome:file.name.replace(/\.[^.]+$/, '') + '.jpg', tipo:'image/jpeg', dados:d.split(',')[1], tamanho:Math.round(d.length * 0.75) });
-    };
-    img.onerror = function(){ URL.revokeObjectURL(url); fileToB64(file).then(res); };
-    img.src = url;
-  });
-}
-function totalAnexos(){ var t = 0; Object.keys(anexos).forEach(function(k){ anexos[k].forEach(function(a){ t += a.tamanho; }); }); return t; }
-function kb(n){ return n > 1048576 ? (n/1048576).toFixed(1).replace('.',',') + ' MB' : Math.round(n/1024) + ' KB'; }
-function renderUp(box){
-  var key = box.dataset.key, list = box.querySelector('.up-list'); list.innerHTML = '';
-  (anexos[key] || []).forEach(function(a, i){
-    var li = document.createElement('li'), sp = document.createElement('span'), b = document.createElement('button');
-    sp.textContent = '📎 ' + a.nome + ' (' + kb(a.tamanho) + ')';
-    b.type = 'button'; b.className = 'rm'; b.textContent = 'Remover';
-    b.addEventListener('click', function(){ anexos[key].splice(i, 1); renderUp(box); });
-    li.appendChild(sp); li.appendChild(b); list.appendChild(li);
-  });
-}
-function upErr(box, msg){ var e = box.querySelector('.err'); e.textContent = msg || ''; e.classList.toggle('on', !!msg); box.classList.toggle('bad', !!msg); }
-document.querySelectorAll('.up').forEach(function(box){
-  var key = box.dataset.key, max = +box.dataset.max, inp = box.querySelector('input[type=file]');
-  anexos[key] = [];
-  inp.addEventListener('change', function(){
-    var files = Array.prototype.slice.call(inp.files || []), jobs = [];
-    inp.value = ''; upErr(box, '');
-    files.forEach(function(f){
-      if(anexos[key].length + jobs.length >= max){ upErr(box, 'Limite de ' + max + ' arquivo(s) neste campo.'); return; }
-      var tipo = f.type || (/\.heic$/i.test(f.name) ? 'image/heic' : '');
-      if(!UP_TYPES.test(tipo)){ upErr(box, '"' + f.name + '" não é um formato aceito (JPG, PNG, HEIC ou PDF).'); return; }
-      jobs.push(prepFile(f));
-    });
-    Promise.all(jobs).then(function(arr){
-      arr.forEach(function(a){
-        if(a.tamanho > UP_MAX_BYTES){ upErr(box, '"' + a.nome + '" passa de 5 MB. Envie um arquivo menor.'); return; }
-        if(totalAnexos() + a.tamanho > UP_TOTAL_BYTES){ upErr(box, 'O total de anexos passou de 20 MB.'); return; }
-        anexos[key].push(a);
-      });
-      renderUp(box);
-    }).catch(function(){ upErr(box, 'Não foi possível ler o arquivo. Tente novamente.'); });
-  });
-});
-function checkUploads(){
-  var ok = true;
-  document.querySelectorAll('.up').forEach(function(box){
-    if(box.classList.contains('hidden')) return;
-    if(box.dataset.req === '1' && !(anexos[box.dataset.key] || []).length){ upErr(box, 'Anexe este documento para continuar.'); ok = false; }
-  });
-  return ok;
-}
-function anexosAtivos(){
-  var o = {};
-  document.querySelectorAll('.up').forEach(function(box){ if(!box.classList.contains('hidden')) o[box.dataset.key] = anexos[box.dataset.key] || []; });
-  return o;
 }
 
 /* ---------- coleta ---------- */
@@ -1477,7 +1352,6 @@ $('s2').addEventListener('submit', function(e){
   (pf ? CAMPOS_PF : CAMPOS_PJ).concat(testeOn() ? ['pgto'] : CAMPOS_PG).forEach(function(id){ if(!checkField($(id))) ok = false; });
   document.querySelectorAll('.ben').forEach(function(b){ if(!validarBen(b)) ok = false; });
   [['c1','c1w'],['c2','c2w'],['c3','c3w']].forEach(function(p){ var on = !$(p[0]).checked; $(p[1]).classList.toggle('bad', on); if(on) ok = false; });
-  if(CONFIG.endpoint && !checkUploads()) ok = false;
   if(!ok){ var first = document.querySelector('#s2 .bad'); if(first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
 
   var sendErr = $('sendErr'); sendErr.classList.remove('on');
@@ -1486,7 +1360,7 @@ $('s2').addEventListener('submit', function(e){
   var btn = $('btn'), txtBtn = btn.textContent;
   btn.disabled = true; btn.textContent = 'Enviando...';
   var wait = $('wait'), etapas = [
-    [0, 'Enviando seus dados e documentos…'],
+    [0, 'Enviando seus dados…'],
     [6000, pf ? 'Gerando o seu contrato em PDF…' : 'Gerando o contrato e a ficha de vidas em PDF…'],
     [16000, 'Enviando o e-mail de boas-vindas…'],
     [30000, 'Quase lá… finalizando a sua contratação.']
@@ -1506,7 +1380,7 @@ $('s2').addEventListener('submit', function(e){
     $('proto').textContent = data.protocolo;
     var m = $('doneMsg'); m.innerHTML = '';
     if(saved){
-      m.innerHTML = 'Recebemos ' + (pf ? 'sua ficha e seus documentos' : 'os dados da empresa e dos beneficiários') + '. Enviamos para <strong>' + esc(email) + '</strong> um e-mail de boas-vindas com ' +
+      m.innerHTML = 'Recebemos ' + (pf ? 'sua ficha' : 'os dados da empresa e dos beneficiários') + '. Enviamos para <strong>' + esc(email) + '</strong> um e-mail de boas-vindas com ' +
         (pf ? 'o <strong>seu contrato em PDF</strong>' : 'o <strong>contrato da empresa</strong> e a <strong>ficha de beneficiários</strong> em PDF') +
         '. Nossa equipe está conferindo tudo e, assim que o acesso estiver liberado, você receberá um <strong>e-mail</strong> e uma mensagem no <strong>WhatsApp</strong>. O prazo é de até 24 horas úteis.';
       $('waLink').style.display = 'none';
@@ -1528,7 +1402,7 @@ $('s2').addEventListener('submit', function(e){
   if(CONFIG.endpoint){
     fetch(CONFIG.endpoint, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ dados: data, anexos: anexosAtivos(), website: '' }), redirect: 'follow'
+      body: JSON.stringify({ dados: data, website: '' }), redirect: 'follow'
     }).then(function(r){ return r.json(); })
       .then(function(j){
         if(j && j.ok){
