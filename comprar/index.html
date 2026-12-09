@@ -846,7 +846,7 @@ function finishTeste(data, j){
     if(CONFIG.sacWhatsapp){ var w2 = $('waLink'); w2.href = 'https://wa.me/' + CONFIG.sacWhatsapp; w2.textContent = 'Falar com o atendimento'; w2.style.display = ''; }
     return;
   }
-  m.innerHTML = m.innerHTML.replace('O prazo é de até 24 horas úteis.', 'O cadastro é feito em até 48 horas.') +
+  m.innerHTML = m.innerHTML.replace('O prazo é de até 48 horas.', 'O cadastro é feito em até 48 horas.') +
     ' A 1ª parcela, com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, é de <strong>' + primeira + '</strong>, em vez de ' + total + '; nos meses seguintes, ' + total + ' por mês. Você pode desistir até <strong>' + fimBR + '</strong>, com o valor pago estornado imediatamente.';
   pl.textContent = 'Pagar ' + primeira + ' com Pix';
   $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola. O link também foi enviado para o seu e-mail.';
@@ -1382,10 +1382,10 @@ $('s2').addEventListener('submit', function(e){
     if(saved){
       m.innerHTML = 'Recebemos ' + (pf ? 'sua ficha' : 'os dados da empresa e dos beneficiários') + '. Enviamos para <strong>' + esc(email) + '</strong> um e-mail de boas-vindas com ' +
         (pf ? 'o <strong>seu contrato em PDF</strong>' : 'o <strong>contrato da empresa</strong> e a <strong>ficha de beneficiários</strong> em PDF') +
-        '. Nossa equipe está conferindo tudo e, assim que o acesso estiver liberado, você receberá um <strong>e-mail</strong> e uma mensagem no <strong>WhatsApp</strong>. O prazo é de até 24 horas úteis.';
+        '. Nossa equipe está conferindo tudo e, assim que o acesso estiver liberado, você receberá um <strong>e-mail</strong> e uma mensagem no <strong>WhatsApp</strong>. O prazo é de até 48 horas.';
       $('waLink').style.display = 'none';
     } else {
-      m.textContent = 'Só falta confirmar: toque no botão abaixo para enviar os dados pelo WhatsApp. Assim que recebermos, ativamos o plano em até 24 horas úteis.';
+      m.textContent = 'Só falta confirmar: toque no botão abaixo para enviar os dados pelo WhatsApp. Assim que recebermos, ativamos o plano em até 48 horas.';
     }
     $('welAcesso').textContent = pf
       ? 'Use o CPF e o e-mail informados nesta ficha. O login só funciona depois que você receber a confirmação de ativação.'
