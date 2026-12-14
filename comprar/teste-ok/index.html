@@ -455,14 +455,6 @@ body.teste .teste-final{display:block}
   <h3>Enquanto isso, veja como vai funcionar</h3>
   <ol class="wel">
     <li>
-      <strong>Acesse o app Viva+</strong>
-      <p>O app Viva+ é por onde você agenda a telemedicina e usa os demais benefícios do plano, como os descontos do clube. Ele abre no navegador do celular, no endereço <strong>vivamaisbeneficios.app.br/app</strong>: salve o app na tela inicial para já estar pronto quando o acesso for liberado.</p>
-      <div class="links" id="appLinks">
-        <a id="lnkAndroid" href="#" target="_blank" rel="noopener">Abrir o app Viva+</a>
-        <a id="lnkIos" href="#" target="_blank" rel="noopener">App Store</a>
-      </div>
-    </li>
-    <li>
       <strong>Faça o primeiro acesso após a liberação</strong>
       <p id="welAcesso">Use o CPF e o e-mail informados nesta ficha. O login só funciona depois que você receber a confirmação de ativação.</p>
     </li>
@@ -533,7 +525,6 @@ body.teste .teste-final{display:block}
 <script>
 var CONFIG = {
   endpoint: 'https://script.google.com/macros/s/AKfycbyi9OkzuqHJ5NsLBtOaC8-NTS1B18OLM2O9ND3SWrlQPILJpYQ2jAQ2MBlKvG2q4Q3l/exec',
-  appAndroid: 'https://vivamaisbeneficios.app.br/app', appIos: '',   // iguais aos da tela de contratação
   sacWhatsapp: '5511927717802', sacUrl: '', sacEmail: ''
 };
 var $ = function(id){ return document.getElementById(id); };
@@ -547,10 +538,8 @@ function mostrar(id, titulo, sub){
 ['lnkSac','lnkSac2','lnkSac3'].forEach(function(id){ $(id).href = 'https://wa.me/' + CONFIG.sacWhatsapp; });
 // passos de boas-vindas: mesmos links da tela de contratação (o que estiver vazio some)
 function setLink(id, href){ var a = $(id); if(!a) return; if(href){ a.href = href; } else { a.style.display = 'none'; } }
-setLink('lnkAndroid', CONFIG.appAndroid); setLink('lnkIos', CONFIG.appIos);
 setLink('lnkSacWa', CONFIG.sacWhatsapp ? 'https://wa.me/' + CONFIG.sacWhatsapp : '');
 setLink('lnkSacUrl', CONFIG.sacUrl); setLink('lnkSacMail', CONFIG.sacEmail ? 'mailto:' + CONFIG.sacEmail : '');
-if(!CONFIG.appAndroid && !CONFIG.appIos && $('appLinks')) $('appLinks').style.display = 'none';
 if(!CONFIG.sacWhatsapp && !CONFIG.sacUrl && !CONFIG.sacEmail && $('sacLinks')) $('sacLinks').style.display = 'none';
 if($('welAcesso')) $('welAcesso').textContent = 'Use o CPF e o e-mail informados na contratação. O login só funciona depois que você receber a confirmação de ativação.';
 

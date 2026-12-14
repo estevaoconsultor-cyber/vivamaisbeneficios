@@ -315,7 +315,7 @@ function desenharGestor(main, d){
   main.appendChild(el('section', { class: 'card', id: 'cancelamentos' },
     el('div', { class: 'row' }, el('h2', null, 'Desistências e cancelamentos'),
       pend ? el('span', { class: 'badge b-bad' }, pend + (pend === 1 ? ' reembolso pendente' : ' reembolsos pendentes')) : null),
-    el('p', { class: 'note' }, 'O cliente pede pelo app ou pela área de acesso. Até 7 dias: estorno automático e cancelamento na hora. Depois: cancelamento sem multa com aviso de 30 dias. Lembre de desativar as vidas nos parceiros.'),
+    el('p', { class: 'note' }, 'O cliente pede pela área de acesso. Até 7 dias: estorno automático e cancelamento na hora. Depois: cancelamento sem multa com aviso de 30 dias. Lembre de desativar as vidas nos parceiros.'),
     tabela(['Pedido em','Protocolo','Cliente','Tipo','Benefícios até','Reembolso'], canc.map(function(c){
       return el('tr', null, td(c.pedido, 'm'), td(c.protocolo, 'm'), td(c.cliente, 'b'), td(c.tipo), td(c.fim || '—'),
         el('td', null, c.pendente ? el('span', { class: 'badge b-bad', style: 'margin-bottom:4px' }, 'Pendente: ação sua') : null, el('div', { style: 'font-size:12.5px;color:#475569;max-width:460px;word-break:break-word' }, c.reembolso)));
@@ -662,6 +662,8 @@ function abaVisao(page, d){
       el('div', { class: 'atalhos' },
         el('a', { href: wa, target: '_blank', rel: 'noopener noreferrer', style: 'background:#E8F5E0;color:#2F6B12' }, 'SAC no WhatsApp'),
         pagar ? el('a', { href: pagar, target: '_blank', rel: 'noopener noreferrer', style: 'background:#FFF4E5;color:#9A3412' }, 'Pagar / 2ª via') : el('a', { href: '/#acesso/financeiro', style: 'background:#FFF4E5;color:#9A3412' }, '2ª via / pagamentos'),
+        linkServico({ nome: 'App Hapvida para iPhone', url: LINKS_BENEF.appHapIos }),
+        linkServico({ nome: 'App Hapvida para Android', url: LINKS_BENEF.appHapAndroid }),
         btnPdf),
       el('p', { class: 'note' }, 'Emergência? Ligue 192 (SAMU). A telemedicina é para casos sem urgência.'))));
   var dd = d.dados, pl = d.plano;
