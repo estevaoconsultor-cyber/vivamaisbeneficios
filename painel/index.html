@@ -663,7 +663,7 @@ function abaVisao(page, d){
     el('section', { class: 'card', style: 'flex:1 1 300px' }, el('h2', null, 'Atalhos'),
       el('div', { class: 'atalhos' },
         el('a', { href: wa, target: '_blank', rel: 'noopener noreferrer', style: 'background:#E8F5E0;color:#2F6B12' }, 'SAC no WhatsApp'),
-        pagar ? el('a', { href: pagar, target: '_blank', rel: 'noopener noreferrer', style: 'background:#FFF4E5;color:#9A3412' }, 'Pagar / 2ª via') : el('a', { href: '/#acesso/financeiro', style: 'background:#FFF4E5;color:#9A3412' }, '2ª via / pagamentos'),
+        pagar ? el('a', { href: pagar, target: '_blank', rel: 'noopener noreferrer', style: 'background:#FFF4E5;color:#9A3412' }, 'Pagar / 2ª via') : d.temPagamentos ? el('a', { href: '/#acesso/financeiro', style: 'background:#FFF4E5;color:#9A3412' }, '2ª via / pagamentos') : null,   // pagamentos: só o titular que contratou o plano pessoa física (colaborador de empresa e dependente não veem faturamento)
         linkServico({ nome: 'App Hapvida para iPhone', url: LINKS_BENEF.appHapIos }),
         linkServico({ nome: 'App Hapvida para Android', url: LINKS_BENEF.appHapAndroid }),
         btnPdf),
