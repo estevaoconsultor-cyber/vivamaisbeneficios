@@ -27,6 +27,28 @@ async function avisarCrm(evento, ms) {
   }
 }
 
+// Pagamento confirmado: o script do Google devolve um código de uso único (bv) e este receptor toca a função de boas-vindas do CRM,
+// que busca os titulares de volta no script e agenda os modelos no WhatsApp. Sem segredo aqui; se falhar, só registra no log.
+const BV_URL = 'https://kdvydcfpgbqwzpeqbpvb.supabase.co/functions/v1/viva-boasvindas';
+async function tocarBoasVindas(bv, ms) {
+  if (!bv || !/^VB[0-9]{6}-[A-Z0-9]{3,6}$/.test(String(bv.protocolo || '')) || !/^[0-9a-f]{32}$/.test(String(bv.nonce || '')) || ms < 800) return;
+  const ctrl = new AbortController();
+  const limite = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(BV_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ acao: 'avisar', protocolo: bv.protocolo, nonce: bv.nonce }),
+      signal: ctrl.signal
+    });
+    if (!r.ok) console.error('Boas-vindas Viva+: resposta ' + r.status);
+  } catch (e) {
+    console.error('Boas-vindas Viva+: nao foi possivel avisar');
+  } finally {
+    clearTimeout(limite);
+  }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(200).json({ ok: true, servico: 'Viva+ webhook Asaas' });
 
@@ -50,7 +72,8 @@ module.exports = async (req, res) => {
     });
     const j = await r.json().catch(() => null);
     if (j && j.ok) {
-      await avisarCrm(evento, Math.min(4000, 9500 - (Date.now() - inicio)));
+      const resta = 9500 - (Date.now() - inicio);
+      await Promise.all([avisarCrm(evento, Math.min(4000, resta)), tocarBoasVindas(j.bv, Math.min(3000, resta))]);
       return res.status(200).json({ ok: true });
     }
     if (j && j.erro === 'token') return res.status(401).json({ ok: false });
