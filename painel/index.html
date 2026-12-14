@@ -417,7 +417,7 @@ function empresa(d){
     kpi(prox ? 'Próxima fatura' : 'Mensalidade', prox ? brl(prox.valor) : (c ? brl(c.valor) : '—'), prox ? prox.forma + ' · vence em ' + prox.vencimento : (c ? c.pagamento + ' · ' + c.vencimento : '')),
     el('div', { class: 'kpi' }, el('span', null, 'Situação do pagamento'), el('div', null, badge(c ? c.situacao : '—')),
       prox && seguro(prox.boleto || prox.pagar) ? el('a', { href: seguro(prox.boleto || prox.pagar), target: '_blank', rel: 'noopener noreferrer', style: 'font-size:13.5px;font-weight:600;text-decoration:none' }, 'Baixar boleto / pagar (2ª via)') : null),
-    el('div', { class: 'kpi' }, el('span', null, 'Contrato'), el('strong', { class: 'num', style: 'font-size:17px;font-weight:600' }, 'Nacional Premium'), btnPdf, linkCancelamento(d.cancelamento))));
+    el('div', { class: 'kpi' }, el('span', null, 'Contrato'), el('strong', { class: 'num', style: 'font-size:17px;font-weight:600' }, '+Odonto Premium TM TP CE'), btnPdf, linkCancelamento(d.cancelamento))));
   var encerrado = d.cancelamento && (d.cancelamento.estado === 'desistiu' || d.cancelamento.estado === 'cancelado');
 
   // beneficiários

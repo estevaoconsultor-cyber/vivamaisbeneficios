@@ -456,10 +456,10 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
 
   <div id="cfg" class="hidden">
     <section class="card">
-      <div class="step"><span>2</span><h2>Plano Nacional Premium: tudo incluso</h2></div>
+      <div class="step"><span>2</span><h2>Plano +Odonto Premium TM TP CE: tudo incluso</h2></div>
       <div class="planos">
         <div class="pl">
-          <b>Nacional Premium</b>
+          <b>+Odonto Premium TM TP CE</b>
           <div class="pr">R$ 44,90 <small>por titular/mês</small></div>
           <ul>
             <li>Odontologia completa com rede nacional (Rol da ANS), sem carência</li>
@@ -496,7 +496,7 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
       <div class="step"><span>4</span><h2>Resumo</h2></div>
       <div class="resumo" id="resumo"></div>
       <div class="tot" style="margin-top:12px">
-        <div><div class="lbl" id="rsVidas">1 vida</div><div class="lbl">Plano Nacional Premium</div></div>
+        <div><div class="lbl" id="rsVidas">1 vida</div><div class="lbl">Plano +Odonto Premium TM TP CE</div></div>
         <div style="text-align:right"><div class="lbl">Valor mensal</div><div class="val" id="rsTotal">R$ 44,90</div></div>
       </div>
       <button type="button" class="go" id="go1">Prosseguir</button>
@@ -698,7 +698,7 @@ var CONFIG = {
   // Número de WhatsApp que recebe as adesões (formato: 55 + DDD + número)
   whatsapp: '5585986597634',
 
-  // Preço por vida/mês do plano Nacional Premium
+  // Preço por vida/mês do plano +Odonto Premium TM TP CE
   precoTitular: 44.90,     // titular / colaborador (tudo incluso, com odonto)
   precoDep: 29.90,         // por dependente: mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar)
   maxDependentes: 4,       // por titular
@@ -1240,7 +1240,7 @@ function collect(){
   var out = {
     tipo: S.tipo,
     plano: {
-      nome: 'Nacional Premium', vidas: t.vidas, titulares: t.titulares, dependentes: t.dependentes,
+      nome: '+Odonto Premium TM TP CE', vidas: t.vidas, titulares: t.titulares, dependentes: t.dependentes,
       titularesComOdonto: t.titCom, titularesSemOdonto: t.titSem, depTelemedicina: t.depTele, depOdonto: t.depOdonto,
       comOdonto: t.com, semOdonto: t.sem,
       precoComOdonto: CONFIG.precoTitular, precoSemOdonto: CONFIG.precoTitular,
@@ -1305,7 +1305,7 @@ function toText(x){
     x.beneficiarios.forEach(function(b, i){ L.push((i+1) + '. ' + b.nome + ' — ' + b.cpf + ' — ' + b.tipo + (b.tipo === 'Dependente' ? ' (' + b.parentesco + ' de ' + b.titular + ') — mesmos benefícios do titular' : ' — tudo incluso')); });
   }
   var p = x.plano;
-  L.push('', '*Plano Nacional Premium*', 'Vidas: ' + p.vidas + ' (' + p.titulares + (p.titulares === 1 ? ' titular' : ' titulares') + ', ' + p.dependentes + (p.dependentes === 1 ? ' dependente' : ' dependentes') + ')',
+  L.push('', '*Plano +Odonto Premium TM TP CE*', 'Vidas: ' + p.vidas + ' (' + p.titulares + (p.titulares === 1 ? ' titular' : ' titulares') + ', ' + p.dependentes + (p.dependentes === 1 ? ' dependente' : ' dependentes') + ')',
     'Valor mensal: ' + money(p.valorMensal), 'Pagamento: ' + p.pagamento + ' — vencimento dia ' + p.vencimento, '', 'Aceites: contrato, LGPD e veracidade confirmados.');
   if(x.protocolo) L.push('', 'Protocolo: ' + x.protocolo);
   return L.join('\n');
