@@ -1232,6 +1232,26 @@ function validarBen(b){
   return ok;
 }
 
+/* CPF repetido: cada pessoa do cadastro precisa de um CPF próprio */
+var MSG_CPF_DUP = 'Este CPF já foi informado para outra pessoa.';
+function errDoCpf(el){ return el.id === 'cpf' ? document.querySelector('.err[data-for="cpf"]') : el.parentNode.querySelector('.err'); }
+function textoErrCpf(el, dup){ var e = errDoCpf(el); if(!e) return e; if(e.dataset.txt == null) e.dataset.txt = e.textContent; e.textContent = dup ? MSG_CPF_DUP : e.dataset.txt; return e; }
+function cpfsRepetidos(){
+  var vistos = {}, ok = true, campos = [];
+  if(S.tipo === 'pf') campos.push($('cpf'));
+  document.querySelectorAll('.ben .b-cpf').forEach(function(el){ campos.push(el); });
+  campos.forEach(function(el){ if(el.classList.contains('bad')) return; textoErrCpf(el, false); });
+  campos.forEach(function(el){
+    var c = onlyNum(el.value);
+    if(!validCPF(c)) return;
+    if(!vistos[c]){ vistos[c] = el; return; }
+    [vistos[c], el].forEach(function(x){ x.classList.add('bad'); var e = textoErrCpf(x, true); if(e) e.classList.add('on'); });
+    ok = false;
+  });
+  return ok;
+}
+['input', 'change'].forEach(function(ev){ document.addEventListener(ev, function(e){ var t = e.target; if(t && (t.id === 'cpf' || (t.classList && t.classList.contains('b-cpf')))) textoErrCpf(t, false); }, true); });
+
 /* ---------- coleta ---------- */
 function gerarProtocolo(){
   var d = new Date(), p = function(n){ return ('0' + n).slice(-2); };
@@ -1352,6 +1372,7 @@ $('s2').addEventListener('submit', function(e){
   var ok = true, pf = S.tipo === 'pf';
   (pf ? CAMPOS_PF : CAMPOS_PJ).concat(testeOn() ? ['pgto'] : CAMPOS_PG).forEach(function(id){ if(!checkField($(id))) ok = false; });
   document.querySelectorAll('.ben').forEach(function(b){ if(!validarBen(b)) ok = false; });
+  if(!cpfsRepetidos()) ok = false;
   [['c1','c1w'],['c2','c2w'],['c3','c3w']].forEach(function(p){ var on = !$(p[0]).checked; $(p[1]).classList.toggle('bad', on); if(on) ok = false; });
   if(!ok){ var first = document.querySelector('#s2 .bad'); if(first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
 
