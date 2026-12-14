@@ -1,4 +1,8 @@
 {
+  "rewrites": [
+    { "source": "/app", "destination": "https://appvivamais-three.vercel.app" },
+    { "source": "/app/:path*", "destination": "https://appvivamais-three.vercel.app/:path*" }
+  ],
   "headers": [
     {
       "source": "/painel/(.*)",
