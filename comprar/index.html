@@ -1126,7 +1126,7 @@ function benHtml(p){
       campo('Data de nascimento', 'b-nasc', IN('date'), false, p.dep ? (p.menor ? 'Pela data, este dependente tem 18 anos ou mais. Volte ao plano e marque "18 anos ou mais".' : 'Pela data, este dependente é menor de 18 anos. Volte ao plano e marque "Menor de 18 anos".') : 'Informe a data de nascimento.') +
       campo('Sexo', 'b-sexo', SEXO, false, 'Selecione.') +
       campo('Nome completo da mãe', 'b-mae', IN('text', ' autocomplete="off"'), true, 'Informe o nome completo da mãe.');
-  if(p.pj){
+  if(p.pj || (p.dep && !p.menor)){   // empresa: colaborador e dependentes; família: dependente com 18 anos ou mais (para ter acesso próprio ao portal)
     h += campo('E-mail' + (p.dep ? ' <span class="opt">(opcional)</span>' : ''), 'b-email', IN('email'), false, 'Informe um e-mail válido.');
     h += campo('Celular (WhatsApp)' + (p.dep ? ' <span class="opt">(opcional)</span>' : ''), 'b-cel', IN('tel', ' inputmode="tel" placeholder="(00) 00000-0000" maxlength="15"'), false, 'Informe o celular com DDD.');
   }
@@ -1212,7 +1212,7 @@ function validarBen(b){
   marca('b-nasc', badN);
   marca('b-sexo', !v.sexo);
   marca('b-mae', !regraCampo('mae', v.mae));
-  if(pj){
+  if(pj || (isDep && b.dataset.menor === '0')){
     marca('b-email', isDep ? (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.email)) : !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.email));
     marca('b-cel', isDep ? (v.celular && onlyNum(v.celular).length < 10) : onlyNum(v.celular).length < 10);
   }
@@ -1254,7 +1254,7 @@ function collect(){
     };
     out.dependentes = g.deps.map(function(d){
       var b = lerBen(document.querySelector('.ben[data-key="d' + d.id + '"]'));
-      return { nome: b.nome, cpf: b.cpf, nascimento: b.nascimento, sexo: b.sexo, mae: b.mae, parentesco: d.parentesco, menor: d.menor, tele: d.tele, odonto: d.odonto };
+      return { nome: b.nome, cpf: b.cpf, nascimento: b.nascimento, sexo: b.sexo, mae: b.mae, email: b.email, celular: b.celular, parentesco: d.parentesco, menor: d.menor, tele: d.tele, odonto: d.odonto };
     });
   } else {
     out.empresa = {

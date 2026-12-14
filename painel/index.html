@@ -443,6 +443,7 @@ function empresa(d){
   var m = msgBox();
   function formIncluir(){
     var nome = el('input'), cpf = el('input', { inputmode: 'numeric', placeholder: '000.000.000-00' }), nasc = el('input', { type: 'date' });
+    var email = el('input', { type: 'email', placeholder: 'para o acesso ao portal' }), cel = el('input', { type: 'tel', inputmode: 'tel', placeholder: '(00) 00000-0000' });
     var tipo = el('select', null, el('option', { value: 'Titular' }, 'Titular (colaborador)'), el('option', { value: 'Dependente' }, 'Dependente'));
     var titular = el('select', null, tit.map(function(t){ return el('option', { value: t.nome }, t.nome); }));
     var parent = el('select', null, ['Cônjuge / companheiro(a)','Filho(a)','Enteado(a)','Pai / mãe','Outro'].map(function(x){ return el('option', { value: x }, x); }));
@@ -450,14 +451,15 @@ function empresa(d){
     tipo.addEventListener('change', function(){ depBox.style.display = tipo.value === 'Dependente' ? '' : 'none'; });
     var btn = el('button', { type: 'button', class: 'btn', on: { click: function(){
       ocupado(btn, true, 'Incluindo…');
-      api({ api: 'benefIncluir', dados: { nome: nome.value, cpf: cpf.value, nascimento: nasc.value, tipo: tipo.value, titular: titular.value, parentesco: parent.value, tele: true, odonto: true } }).then(function(r){
+      api({ api: 'benefIncluir', dados: { nome: nome.value, cpf: cpf.value, nascimento: nasc.value, tipo: tipo.value, titular: titular.value, parentesco: parent.value, email: email.value, celular: cel.value, tele: true, odonto: true } }).then(function(r){
         ocupado(btn, false);
         if(r.ok){ msg(m, 'ok', 'Beneficiário incluído. Ele entra na próxima fatura.'); setTimeout(carregar, 1400); } else msg(m, 'err', r.erro);
       }); } } }, 'Incluir');
     return el('div', { class: 'form' },
-      el('div', { class: 'fields' }, el('label', { class: 'f' }, 'Nome completo', nome), el('label', { class: 'f' }, 'CPF', cpf), el('label', { class: 'f' }, 'Nascimento', nasc), el('label', { class: 'f' }, 'Tipo', tipo)),
+      el('div', { class: 'fields' }, el('label', { class: 'f' }, 'Nome completo', nome), el('label', { class: 'f' }, 'CPF', cpf), el('label', { class: 'f' }, 'Nascimento', nasc), el('label', { class: 'f' }, 'Tipo', tipo),
+        el('label', { class: 'f' }, 'E-mail (opcional)', email), el('label', { class: 'f' }, 'Celular (opcional)', cel)),
       depBox,
-      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso (R$ 44,90). Dependente: R$ 29,90 por mês, com os mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar), até 4 por titular. A inclusão entra na próxima fatura.'),
+      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso (R$ 44,90). Dependente: R$ 29,90 por mês, com os mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar), até 4 por titular. A inclusão entra na próxima fatura. Com e-mail, quem tem 18 anos ou mais ganha acesso próprio ao portal (entra com o CPF).'),
       el('div', { class: 'btns' }, btn, el('button', { type: 'button', class: 'btn gray', on: { click: function(){ aberto = false; area.textContent = ''; } } }, 'Cancelar')));
   }
   var linhas = d.beneficiarios.map(function(b){
