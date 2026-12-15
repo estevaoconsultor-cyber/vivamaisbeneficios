@@ -490,7 +490,7 @@ function empresa(d){
 /* =============================== CLIENTE =============================== */
 /* Conteúdo migrado do app Viva+ (que deixa de existir separado — tudo agora é só o portal). */
 var LINKS_BENEF = {
-  maisSorrisos:  'https://maissorrisos.portaldebeneficios.com.br/',
+  maisSorrisos:  'https://www.maissorrisos.portaldebeneficios.com.br/',   // com www: sem ele o portal não abre (página em branco)
   maisOdonto:    'https://www.hapvida.com.br/maisodonto',
   boasVindas:    'https://www2.hapvida.com.br/maisodonto/boas-vindas',
   areaBenef:     'https://portal-beneficiario.hapvida.com.br/',
@@ -514,7 +514,7 @@ var SERVICOS = {
       { nome: 'SAC Telemedicina', desc: '0800 018 0032', tel: '08000180032' }
     ],
     passos: [
-      '<b>Entre no portal.</b> Toque em "Entrar na telemedicina" acima (vai direto para maissorrisos.portaldebeneficios.com.br). Pelo site: hapvida.com.br/maisodonto, menu Serviços, opção Boas-vindas.',
+      '<b>Entre no portal.</b> Toque em "Entrar na telemedicina" acima (vai direto para www.maissorrisos.portaldebeneficios.com.br). Pelo site: hapvida.com.br/maisodonto, menu Serviços, opção Boas-vindas.',
       '<b>Ache o serviço.</b> Pelo site Hapvida, role até "Serviços adicionais" e toque em "Acessar" no card Telemedicina.',
       '<b>Crie a conta (só no primeiro acesso).</b> Cadastre-se no Portal Mais Sorrisos com nome, CPF, e-mail e senha de quem vai ser atendido.',
       '<b>Escolha o serviço:</b> Telemedicina, Consultas e exames ou Desconto em medicamentos.',
@@ -626,14 +626,25 @@ function linkServico(l){
   return l.tel ? el('a', { href: 'tel:' + l.tel, style: 'background:#EAF2FC;color:#0B63CE' }, l.nome)
                : el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', style: 'background:#EAF2FC;color:#0B63CE' }, l.nome);
 }
-function cardCarteirinha(nome, plano, cpf, numero, desde){
+// carteirinha Hapvida +odonto: só o código oficial que a Hapvida emite (vem da coluna "Carteirinha Hapvida" das cargas); sem ele, "Em emissão"
+function codigoHap(hap){
+  var cod = String(hap || '').trim();
+  if(!cod) return el('div', null, el('div', null, 'Carteirinha Hapvida'), el('div', { style: 'opacity:.85' }, 'Em emissão'));
+  var btn = el('button', { type: 'button', style: 'margin-left:8px;padding:2px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.55);background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer' }, 'Copiar');
+  btn.addEventListener('click', function(){
+    var ok = function(){ btn.textContent = 'Copiado'; setTimeout(function(){ btn.textContent = 'Copiar'; }, 2000); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cod).then(ok, function(){});
+  });
+  return el('div', null, el('div', null, 'Carteirinha Hapvida'), el('div', null, cod, btn));
+}
+function cardCarteirinha(nome, plano, cpf, hap, desde){
   return el('section', { class: 'cardz', style: 'flex:1 1 300px' },
     el('span', { class: 'on' }, 'ATIVO'),
     el('div', null, el('div', { class: 't' }, 'Viva+ Benefícios'), el('div', { class: 's' }, plano)),
     el('div', { style: 'display:flex;flex-direction:column;gap:10px' }, el('div', { class: 'n' }, nome),
       el('div', { class: 'meta' },
         el('div', null, el('div', null, 'CPF'), el('div', null, cpf)),
-        el('div', null, el('div', null, 'Nº da carteirinha'), el('div', null, numero)),
+        codigoHap(hap),
         el('div', null, el('div', null, 'Desde'), el('div', null, desde)))));
 }
 var C = { aba: 'visao' };
@@ -659,7 +670,7 @@ function abaVisao(page, d){
       el('span', { class: 'on' }, 'ATIVO'),
       el('div', null, el('div', { class: 't' }, 'Viva+ Benefícios'), el('div', { class: 's' }, k.plano)),
       el('div', { style: 'display:flex;flex-direction:column;gap:10px' }, el('div', { class: 'n' }, k.nome),
-        el('div', { class: 'meta' }, el('div', null, el('div', null, 'CPF'), el('div', null, k.cpf)), el('div', null, el('div', null, 'Nº da carteirinha'), el('div', null, k.numero)), el('div', null, el('div', null, 'Desde'), el('div', null, k.desde))))),
+        el('div', { class: 'meta' }, el('div', null, el('div', null, 'CPF'), el('div', null, k.cpf)), codigoHap(k.hapvida), el('div', null, el('div', null, 'Desde'), el('div', null, k.desde))))),
     el('section', { class: 'card', style: 'flex:1 1 300px' }, el('h2', null, 'Atalhos'),
       el('div', { class: 'atalhos' },
         el('a', { href: wa, target: '_blank', rel: 'noopener noreferrer', style: 'background:#E8F5E0;color:#2F6B12' }, 'SAC no WhatsApp'),
@@ -709,12 +720,12 @@ function abaPlano(page, d){
 }
 function abaCarteirinhas(page, d){
   var k = d.carteirinha;
-  var cards = [cardCarteirinha(k.nome, k.plano, k.cpf, k.numero, k.desde)];
+  var cards = [cardCarteirinha(k.nome, k.plano, k.cpf, k.hapvida, k.desde)];
   (d.dependentes || []).forEach(function(x){
-    cards.push(cardCarteirinha(x.nome, 'Dependente' + (x.parentesco ? ' · ' + x.parentesco : ''), x.cpf, x.numero || k.numero, x.desde || k.desde));
+    cards.push(cardCarteirinha(x.nome, 'Dependente' + (x.parentesco ? ' · ' + x.parentesco : ''), x.cpf, x.hapvida, x.desde || k.desde));
   });
   page.appendChild(el('div', { class: 'flex' }, cards));
-  page.appendChild(el('p', { class: 'note' }, 'Apresente a carteirinha (digital ou impressa) junto com um documento com foto na rede credenciada.'));
+  page.appendChild(el('p', { class: 'note' }, 'O código da carteirinha Hapvida +odonto aparece aqui assim que a Hapvida emite, em até 48 horas úteis depois da ativação. Apresente a carteirinha (digital ou impressa) junto com um documento com foto na rede credenciada.'));
 }
 function abaClube(page, d){
   page.appendChild(el('section', { class: 'card' },
