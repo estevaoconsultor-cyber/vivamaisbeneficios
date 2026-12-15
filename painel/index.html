@@ -429,7 +429,8 @@ function empresa(d){
   var c = d.contrato, abertos = (d.pagamentos || []).filter(function(p){ return p.aberto; }), prox = abertos[abertos.length - 1];
   var tit = d.beneficiarios.filter(function(b){ return b.tipo === 'Titular'; });
   var btnPdf = el('button', { type: 'button', class: 'linkbtn', on: { click: function(){ baixarContrato(btnPdf); } } }, 'Baixar contrato e ficha (PDF)');
-  page.appendChild(el('div', null, el('p', { class: 'eyebrow' }, 'Acesso Empresa · RH'), el('h1', null, 'Olá, ' + d.nome)));
+  page.appendChild(el('div', null, el('p', { class: 'eyebrow' }, 'Acesso Empresa · RH'), el('h1', null, 'Olá, ' + d.nome),
+    el('p', { class: 'note' }, 'Precisa de ajuda? ', el('a', { href: 'https://wa.me/5511927717802', target: '_blank', rel: 'noopener noreferrer', style: 'font-weight:600;text-decoration:none' }, 'SAC no WhatsApp (11) 92771-7802'))));
   page.appendChild(el('div', { class: 'kpis' },
     kpi('Vidas ativas', milhar(d.beneficiarios.length), tit.length + ' titulares · ' + (d.beneficiarios.length - tit.length) + ' dependentes'),
     kpi(prox ? 'Próxima fatura' : 'Mensalidade', prox ? brl(prox.valor) : (c ? brl(c.valor) : '—'), prox ? prox.forma + ' · vence em ' + prox.vencimento : (c ? c.pagamento + ' · ' + c.vencimento : '')),
@@ -594,6 +595,7 @@ var SERVICOS = {
     avisos: ['Carências: 24 horas para morte acidental, 180 dias para morte por qualquer causa e 24 meses para suicídio.', 'Vale só para o titular.'] }
 };
 var TELEFONES = [
+  { nome: 'SAC Viva+', desc: 'WhatsApp · plano, carteirinha, pagamentos e dúvidas', num: '(11) 92771-7802', wa: '5511927717802' },
   { nome: 'SAC Odonto 24h', desc: 'Hapvida +odonto, todos os dias', num: '0800 275 9092', tel: '08002759092' },
   { nome: 'SAC Telemedicina', desc: 'Portal Mais Sorrisos', num: '0800 018 0032', tel: '08000180032' },
   { nome: 'Central Hapvida', desc: 'Capitais', num: '4002 2722', tel: '40022722' },
@@ -684,7 +686,7 @@ function abaVisao(page, d){
     el('section', { class: 'card', style: 'gap:4px' }, el('h2', { style: 'margin-bottom:8px' }, 'Meus dados'),
       [['Nome', dd.nome], ['CPF', dd.cpf], ['Nascimento', dd.nascimento], ['E-mail', dd.email], ['Celular', dd.celular], ['Cidade / UF', dd.cidade], ['Empresa', dd.contratante], ['Protocolo', dd.protocolo]]
         .filter(function(x){ return x[1]; }).map(function(x){ return el('div', { class: 'dl' }, el('span', null, x[0]), el('span', null, x[1])); }),
-      el('p', { class: 'note', style: 'margin-top:10px' }, 'Para alterar algum dado, fale com o SAC.')),
+      el('p', { class: 'note', style: 'margin-top:10px' }, 'Para alterar algum dado, fale com o SAC pelo WhatsApp (11) 92771-7802.')),
     el('section', { class: 'card', style: 'gap:12px' }, el('h2', null, 'Meu plano e dependentes'),
       el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' }, el('span', { class: 'tag' }, 'Telemedicina 24h'), pl.odonto ? el('span', { class: 'tag' }, 'Odonto') : null,
         pl.odonto ? el('span', { class: 'tag' }, 'Bem-estar') : null, pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Kids') : null,
@@ -715,7 +717,7 @@ function abaPlano(page, d){
   });
   page.appendChild(el('p', { class: 'eyebrow', style: 'margin-top:22px' }, 'Telefones úteis'));
   page.appendChild(el('section', { class: 'card' }, TELEFONES.map(function(t){
-    return el('div', { class: 'dl' }, el('span', null, t.nome + ' · ' + t.desc), el('a', { href: 'tel:' + t.tel }, t.num));
+    return el('div', { class: 'dl' }, el('span', null, t.nome + ' · ' + t.desc), t.wa ? el('a', { href: 'https://wa.me/' + t.wa, target: '_blank', rel: 'noopener noreferrer' }, t.num) : el('a', { href: 'tel:' + t.tel }, t.num));
   })));
 }
 function abaCarteirinhas(page, d){
