@@ -4274,7 +4274,7 @@
             carregando(btn, true, 'Enviando...');
             chamar(cfg.solicitarCodigo, [perfilAtual, idReset]).then(function (r) {
               carregando(btn, false);
-              if (r && r.ok) depois();
+              if (r && r.ok) depois(r);
               else msg(msgEl, 'err', (r && r.erro) || 'Não foi possível enviar o código agora. Tente novamente.');
             });
           } else if (cfg.modoDemonstracao) {
@@ -4288,7 +4288,10 @@
           if (!checarId($('r1-id'), $('r1-id-err'))) return;
           idReset = $('r1-id').value.trim();
           limparMsg($('r1-msg'));
-          enviarCodigo($('r1-btn'), $('r1-msg'), function () {
+          enviarCodigo($('r1-btn'), $('r1-msg'), function (r) {
+            // mostra para qual e-mail o código foi (mascarado, ex.: lu***@gmail.com) — 15/12/2026
+            var sub = $('r2-sub'); if (!sub.dataset.orig) sub.dataset.orig = sub.textContent;
+            sub.textContent = r && r.email ? 'Enviamos o código de 6 dígitos para ' + r.email + '. Ele chega em segundos; se não aparecer, confira o spam e as promoções.' : sub.dataset.orig;
             ['r2-cod', 'r2-pass', 'r2-pass2'].forEach(function (i) { $(i).value = ''; $(i).classList.remove('bad'); });
             ['r2-cod-err', 'r2-pass-err', 'r2-pass2-err'].forEach(function (i) { $(i).classList.remove('on'); });
             $('r2-meter').style.width = '0';
@@ -4300,8 +4303,8 @@
           });
         });
         $('r2-reenviar').addEventListener('click', function () {
-          enviarCodigo($('r2-reenviar'), $('r2-msg'), function () {
-            msg($('r2-msg'), 'ok', 'Se houver cadastro com esses dados, um novo código foi enviado para o e-mail cadastrado.');
+          enviarCodigo($('r2-reenviar'), $('r2-msg'), function (r) {
+            msg($('r2-msg'), 'ok', r && r.email ? 'Novo código enviado para ' + r.email + '. Use o mais recente.' : 'Se houver cadastro com esses dados, um novo código foi enviado para o e-mail cadastrado.');
           });
         });
 

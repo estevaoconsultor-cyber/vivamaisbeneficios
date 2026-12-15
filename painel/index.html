@@ -402,13 +402,26 @@ function painelDadosCliente(u){
           return el('div', null, el('div', { style: 'font-size:12px;color:#64748B' }, x[0]), el('div', { style: 'font-size:14px;color:#0F172A;word-break:break-word' }, x[1]));
         })),
         tabela(['Nome','CPF','Nascimento','Tipo','Titular / parentesco','Carteirinha Hapvida','Desde','Status'], c.vidas.map(function(v){
-          return el('tr', null, td(v.nome, 'b'), td(v.cpf, 'm'), td(v.nascimento, 'm'), td(v.tipo), td(v.tipo === 'Titular' ? '—' : [v.titular, v.parentesco].filter(Boolean).join(' · ')), td(v.carteirinha, 'm'), td(v.desde, 'm'), el('td', null, badge(v.status)));
-        }), 820)));
+          return el('tr', null, td(v.nome, 'b'), td(v.cpf, 'm'), td(v.nascimento, 'm'), td(v.tipo), td(v.tipo === 'Titular' ? '—' : [v.titular, v.parentesco].filter(Boolean).join(' · ')), el('td', null, campoCarteirinha(c.protocolo, v)), td(v.desde, 'm'), el('td', null, badge(v.status)));
+        }), 960)));
     });
   }
   if(G.dados[u.id]) setTimeout(function(){ mostrar(G.dados[u.id]); }, 0);
   else api({ api: 'clienteDados', id: u.id }).then(function(r){ if(r.ok) G.dados[u.id] = r; mostrar(r); });
   return box;
+}
+// Número da carteirinha Hapvida de cada vida: o gestor cola aqui e ele aparece na hora no portal do cliente (grava na aba Cargas Hapvida) — 15/12/2026
+function campoCarteirinha(prot, v){
+  var inp = el('input', { value: v.carteirinha === 'Em emissão' ? '' : v.carteirinha, placeholder: 'Em emissão', 'aria-label': 'Carteirinha Hapvida de ' + v.nome, style: 'min-height:34px;width:160px;padding:0 8px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px' });
+  var b = el('button', { type: 'button', class: 'mini', on: { click: function(){
+    ocupado(b, true, '…');
+    api({ api: 'carteirinhaSalvar', protocolo: prot, cpf: v.cpf, codigo: inp.value.trim() }).then(function(r){
+      ocupado(b, false);
+      if(!r.ok){ alert(r.erro || 'Não foi possível salvar.'); return; }
+      v.carteirinha = inp.value.trim() || 'Em emissão'; b.textContent = 'Salvo'; setTimeout(function(){ b.textContent = 'Salvar'; }, 2000);
+    });
+  } } }, 'Salvar');
+  return el('div', { style: 'display:flex;gap:6px;align-items:center' }, inp, b);
 }
 // Editar o acesso: e-mail (para onde vai o código) e senha nova; vale na hora no próximo login — 15/12/2026
 function painelEditarAcesso(u, redesenhar){
