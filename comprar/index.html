@@ -598,12 +598,9 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
         <div class="err" data-for="pgto">Escolha a forma de pagamento.</div>
       </div>
       <div id="vencBox">
-        <label for="venc">Melhor dia de vencimento</label>
-        <select id="venc">
-          <option value="">Selecione</option>
-          <option>5</option><option>10</option><option>15</option><option>20</option><option>25</option>
-        </select>
-        <div class="err" data-for="venc">Escolha o dia de vencimento.</div>
+        <label>Vencimento</label>
+        <p class="hint" id="vencInfo" style="margin-top:2px">A 1ª mensalidade é paga agora, na contratação (pré-pago), e vale até o próximo vencimento. As próximas vencem todo <b>dia <span id="vencDia">5</span></b>, conforme a data de ativação.</p>
+        <input type="hidden" id="venc" value="">
       </div>
     </div>
     <div class="tot" style="margin-top:16px">
@@ -1087,6 +1084,11 @@ function bindMask(el, fn){ if(el) el.addEventListener('input', function(){ this.
 var CAMPOS_PF = ['nome','cpf','nasc','sexo','civil','mae','rg','rgorg','email','fone','cep','end','num','bairro','cidade','uf'];
 var CAMPOS_PJ = ['razao','cnpj','pjEmail','pjFone','pjEnd','pjCidade','pjUf','pjCep','repNome','repCpf','repCargo','rhNome','rhCargo'];
 var CAMPOS_PG = ['pgto','venc'];
+// pré-pago: o dia das próximas mensalidades sai da data de ativação (01–05 → 5 · 06–10 → 10 · 11–15 → 15 · 16–20 → 20 · 21–25 → 25 · 26–31 → 30)
+(function(){
+  var d = new Date().getDate(), dia = d <= 5 ? 5 : d <= 10 ? 10 : d <= 15 ? 15 : d <= 20 ? 20 : d <= 25 ? 25 : 30;
+  $('venc').value = String(dia); $('vencDia').textContent = String(dia);
+})();
 function regraCampo(id, v){
   if(!v) return false;
   if(id === 'mae') return v.replace(/\s+/g, ' ').length >= 5 && v.indexOf(' ') > 0;   // nome completo (nome e sobrenome)
@@ -1329,7 +1331,7 @@ function toText(x){
   }
   var p = x.plano;
   L.push('', '*Plano +Odonto Premium TM TP CE*', 'Vidas: ' + p.vidas + ' (' + p.titulares + (p.titulares === 1 ? ' titular' : ' titulares') + ', ' + p.dependentes + (p.dependentes === 1 ? ' dependente' : ' dependentes') + ')',
-    'Valor mensal: ' + money(p.valorMensal), 'Pagamento: ' + p.pagamento + ' — vencimento dia ' + p.vencimento, '', 'Aceites: contrato, LGPD e veracidade confirmados.');
+    'Valor mensal: ' + money(p.valorMensal), 'Pagamento: ' + p.pagamento + ' — 1ª mensalidade agora; as próximas todo dia ' + p.vencimento, '', 'Aceites: contrato, LGPD e veracidade confirmados.');
   if(x.protocolo) L.push('', 'Protocolo: ' + x.protocolo);
   return L.join('\n');
 }
