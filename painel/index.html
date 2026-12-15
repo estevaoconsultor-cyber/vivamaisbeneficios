@@ -511,7 +511,8 @@ function empresa(d){
   var tit = d.beneficiarios.filter(function(b){ return b.tipo === 'Titular'; });
   var btnPdf = el('button', { type: 'button', class: 'linkbtn', on: { click: function(){ baixarContrato(btnPdf); } } }, 'Baixar contrato e ficha (PDF)');
   page.appendChild(el('div', null, el('p', { class: 'eyebrow' }, 'Acesso Empresa · RH'), el('h1', null, 'Olá, ' + d.nome),
-    el('p', { class: 'note' }, 'Precisa de ajuda? ', el('a', { href: 'https://wa.me/5511927717802', target: '_blank', rel: 'noopener noreferrer', style: 'font-weight:600;text-decoration:none' }, 'SAC no WhatsApp (11) 92771-7802'))));
+    el('p', { class: 'note' }, 'Precisa de ajuda? ', el('a', { href: 'https://wa.me/5511927717802', target: '_blank', rel: 'noopener noreferrer', style: 'font-weight:600;text-decoration:none' }, 'SAC no WhatsApp (11) 92771-7802')),
+    el('p', { class: 'note' }, 'Guias para baixar e repassar aos colaboradores: ', linkGuia('Guia do Cliente Viva+ (PDF)', LINKS_BENEF.guiaCliente, 'linkbtn'), ' · ', linkGuia('Guia da Telemedicina (PDF)', LINKS_BENEF.guiaTele, 'linkbtn'))));
   page.appendChild(el('div', { class: 'kpis' },
     kpi('Vidas ativas', milhar(d.beneficiarios.length), tit.length + ' titulares · ' + (d.beneficiarios.length - tit.length) + ' dependentes'),
     kpi(prox ? 'Próxima fatura' : 'Mensalidade', prox ? brl(prox.valor) : (c ? brl(c.valor) : '—'), prox ? prox.forma + ' · vence em ' + prox.vencimento : (c ? c.pagamento + ' · ' + c.vencimento : '')),
@@ -584,7 +585,9 @@ var LINKS_BENEF = {
   kiddleAndroid: 'https://play.google.com/store/apps/details?id=br.com.kiddlepass.newapp&hl=pt_BR',
   kiddleSite:    'https://www.kiddlepass.com/',
   totalpass:     'https://totalpass.com/br/colaboradores/',
-  clubeHap:      'https://clube.hapvida.com.br/'
+  clubeHap:      'https://clube.hapvida.com.br/',
+  guiaCliente:   '/guias/Guia-do-Cliente-Viva-Mais.pdf',      // mesmos PDFs que as Lauras enviam (arquivo único, em pulseanalytics/assets/docs)
+  guiaTele:      '/guias/Guia-da-Telemedicina-Viva-Mais.pdf'
 };
 var SERVICOS = {
   tele: { nome: 'Telemedicina 24h', direito: 'todos', usa: 'tele',
@@ -705,6 +708,9 @@ function acc(headerEls, corpoEls){
   box.appendChild(btn); box.appendChild(corpo);
   return box;
 }
+function linkGuia(nome, url, cls){
+  return el('a', cls ? { class: cls, href: url, download: url.split('/').pop(), style: 'text-decoration:none' } : { href: url, download: url.split('/').pop(), style: 'background:#F1F5F9;color:#334155' }, nome);
+}
 function linkServico(l){
   return l.tel ? el('a', { href: 'tel:' + l.tel, style: 'background:#EAF2FC;color:#0B63CE' }, l.nome)
                : el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', style: 'background:#EAF2FC;color:#0B63CE' }, l.nome);
@@ -760,7 +766,9 @@ function abaVisao(page, d){
         pagar ? el('a', { href: pagar, target: '_blank', rel: 'noopener noreferrer', style: 'background:#FFF4E5;color:#9A3412' }, 'Pagar / 2ª via') : d.temPagamentos ? el('a', { href: '/#acesso/financeiro', style: 'background:#FFF4E5;color:#9A3412' }, '2ª via / pagamentos') : null,   // pagamentos: só o titular que contratou o plano pessoa física (colaborador de empresa e dependente não veem faturamento)
         linkServico({ nome: 'App Hapvida para iPhone', url: LINKS_BENEF.appHapIos }),
         linkServico({ nome: 'App Hapvida para Android', url: LINKS_BENEF.appHapAndroid }),
-        btnPdf),
+        btnPdf,
+        linkGuia('Guia do Cliente (PDF)', LINKS_BENEF.guiaCliente),
+        linkGuia('Guia da Telemedicina (PDF)', LINKS_BENEF.guiaTele)),
       el('p', { class: 'note' }, 'Emergência? Ligue 192 (SAMU). A telemedicina é para casos sem urgência.'))));
   var dd = d.dados, pl = d.plano;
   page.appendChild(el('div', { class: 'grid2' },

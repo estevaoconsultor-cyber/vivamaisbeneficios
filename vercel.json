@@ -1,4 +1,7 @@
 {
+  "rewrites": [
+    { "source": "/guias/:arquivo", "destination": "https://pulseanalytics.ia.br/assets/docs/:arquivo" }
+  ],
   "redirects": [
     { "source": "/app", "destination": "/painel", "permanent": true },
     { "source": "/app/:path*", "destination": "/painel", "permanent": true }
