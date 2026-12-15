@@ -1140,7 +1140,10 @@ function benHtml(p){
       campo('Data de nascimento', 'b-nasc', IN('date'), false, p.dep ? (p.menor ? 'Pela data, este dependente tem 18 anos ou mais. Volte ao plano e marque "18 anos ou mais".' : 'Pela data, este dependente é menor de 18 anos. Volte ao plano e marque "Menor de 18 anos".') : 'Informe a data de nascimento.') +
       (p.dep ? '' : '<div class="full aviso-funeral" data-funeral hidden>Pela data de nascimento, este titular tem mais de 75 anos: a Assistência Funeral não vale para ele (é só para titular de 18 a 75 anos na contratação). Os demais benefícios valem normalmente.</div>') +
       campo('Sexo', 'b-sexo', SEXO, false, 'Selecione.') +
-      campo('Nome completo da mãe', 'b-mae', IN('text', ' autocomplete="off"'), true, 'Informe o nome completo da mãe.');
+      campo('Nome completo da mãe', 'b-mae', IN('text', ' autocomplete="off"'), true, 'Informe o nome completo da mãe.') +
+      campo('RG', 'b-rg', IN('text', ' autocomplete="off" maxlength="20"'), false, 'Informe o RG.') +
+      campo('Órgão emissor / UF', 'b-rgorg', IN('text', ' placeholder="SSP/SP" maxlength="20"'), false, 'Informe o órgão emissor.') +
+      (p.dep && p.menor ? '<div class="full"><label class="semrg" style="display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer"><input type="checkbox" class="b-semrg" style="width:18px;height:18px;margin:0;accent-color:var(--verde)"> Ainda não tem RG (a Hapvida aceita a certidão de nascimento)</label></div>' : '');
   if(p.pj || (p.dep && !p.menor)){   // empresa: colaborador e dependentes; família: dependente com 18 anos ou mais (para ter acesso próprio ao portal)
     h += campo('E-mail' + (p.dep ? ' <span class="opt">(opcional)</span>' : ''), 'b-email', IN('email'), false, 'Informe um e-mail válido.');
     h += campo('Celular (WhatsApp)' + (p.dep ? ' <span class="opt">(opcional)</span>' : ''), 'b-cel', IN('tel', ' inputmode="tel" placeholder="(00) 00000-0000" maxlength="15"'), false, 'Informe o celular com DDD.');
@@ -1159,7 +1162,7 @@ function montarTela2(){
   // preserva o que já foi digitado ao voltar e alterar o plano
   var antes = {};
   document.querySelectorAll('.ben').forEach(function(b){
-    antes[b.dataset.key] = {}; b.querySelectorAll('input,select').forEach(function(i){ antes[b.dataset.key][i.className.split(' ')[0]] = i.value; });
+    antes[b.dataset.key] = {}; b.querySelectorAll('input,select').forEach(function(i){ antes[b.dataset.key][i.className.split(' ')[0]] = i.type === 'checkbox' ? i.checked : i.value; });
   });
 
   if(pf){
@@ -1179,7 +1182,9 @@ function montarTela2(){
   }
   document.querySelectorAll('.ben').forEach(function(b){
     var v = antes[b.dataset.key];
-    if(v) b.querySelectorAll('input,select').forEach(function(i){ var k = i.className.split(' ')[0]; if(v[k] != null) i.value = v[k]; });
+    if(v) b.querySelectorAll('input,select').forEach(function(i){ var k = i.className.split(' ')[0]; if(v[k] != null){ if(i.type === 'checkbox') i.checked = !!v[k]; else i.value = v[k]; } });
+    var sr = b.querySelector('.b-semrg');
+    if(sr){ var semRg = function(){ ['b-rg', 'b-rgorg'].forEach(function(c){ var x = b.querySelector('.' + c); x.disabled = sr.checked; x.style.opacity = sr.checked ? '.5' : ''; if(sr.checked){ x.classList.remove('bad'); x.parentNode.querySelector('.err').classList.remove('on'); } }); }; sr.addEventListener('change', semRg); semRg(); }
     bindMask(b.querySelector('.b-cpf'), maskCPF);
     bindMask(b.querySelector('.b-cel'), maskFone);
   });
@@ -1213,7 +1218,8 @@ function montarTela2(){
 
 function lerBen(b){
   var g = function(c){ var el = b.querySelector('.' + c); return el ? el.value.trim() : ''; };
-  return { nome: g('b-nome'), cpf: g('b-cpf'), nascimento: g('b-nasc'), sexo: g('b-sexo'), mae: g('b-mae'), email: g('b-email'), celular: g('b-cel') };
+  var sr = b.querySelector('.b-semrg'), semRg = !!(sr && sr.checked);
+  return { nome: g('b-nome'), cpf: g('b-cpf'), nascimento: g('b-nasc'), sexo: g('b-sexo'), mae: g('b-mae'), rg: semRg ? '' : g('b-rg'), rgOrgao: semRg ? '' : g('b-rgorg'), semRg: semRg, email: g('b-email'), celular: g('b-cel') };
 }
 function validarBen(b){
   var ok = true, pj = S.tipo === 'pj', isDep = b.dataset.menor != null;
@@ -1227,6 +1233,8 @@ function validarBen(b){
   marca('b-nasc', badN);
   marca('b-sexo', !v.sexo);
   marca('b-mae', !regraCampo('mae', v.mae));
+  marca('b-rg', !v.semRg && v.rg.replace(/[^0-9a-z]/gi, '').length < 4);
+  marca('b-rgorg', !v.semRg && v.rgOrgao.length < 2);
   if(pj || (isDep && b.dataset.menor === '0')){
     marca('b-email', isDep ? (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.email)) : !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.email));
     marca('b-cel', isDep ? (v.celular && onlyNum(v.celular).length < 10) : onlyNum(v.celular).length < 10);
@@ -1289,7 +1297,7 @@ function collect(){
     };
     out.dependentes = g.deps.map(function(d){
       var b = lerBen(document.querySelector('.ben[data-key="d' + d.id + '"]'));
-      return { nome: b.nome, cpf: b.cpf, nascimento: b.nascimento, sexo: b.sexo, mae: b.mae, email: b.email, celular: b.celular, parentesco: d.parentesco, menor: d.menor, tele: d.tele, odonto: d.odonto };
+      return { nome: b.nome, cpf: b.cpf, nascimento: b.nascimento, sexo: b.sexo, mae: b.mae, rg: b.rg, rgOrgao: b.rgOrgao, semRg: b.semRg, email: b.email, celular: b.celular, parentesco: d.parentesco, menor: d.menor, tele: d.tele, odonto: d.odonto };
     });
   } else {
     out.empresa = {
@@ -1301,10 +1309,10 @@ function collect(){
     out.beneficiarios = [];
     S.grupos.forEach(function(g){
       var tb = lerBen(document.querySelector('.ben[data-key="g' + g.id + '"]'));
-      out.beneficiarios.push({ nome: tb.nome, cpf: tb.cpf, nascimento: tb.nascimento, sexo: tb.sexo, mae: tb.mae, email: tb.email, celular: tb.celular, tipo: 'Titular', parentesco: '—', titular: tb.nome, tele: true, odonto: g.odonto });
+      out.beneficiarios.push({ nome: tb.nome, cpf: tb.cpf, nascimento: tb.nascimento, sexo: tb.sexo, mae: tb.mae, rg: tb.rg, rgOrgao: tb.rgOrgao, semRg: tb.semRg, email: tb.email, celular: tb.celular, tipo: 'Titular', parentesco: '—', titular: tb.nome, tele: true, odonto: g.odonto });
       g.deps.forEach(function(d){
         var b = lerBen(document.querySelector('.ben[data-key="d' + d.id + '"]'));
-        out.beneficiarios.push({ nome: b.nome, cpf: b.cpf, nascimento: b.nascimento, sexo: b.sexo, mae: b.mae, email: b.email, celular: b.celular, tipo: 'Dependente', parentesco: d.parentesco, titular: tb.nome, menor: d.menor, tele: d.tele, odonto: d.odonto });
+        out.beneficiarios.push({ nome: b.nome, cpf: b.cpf, nascimento: b.nascimento, sexo: b.sexo, mae: b.mae, rg: b.rg, rgOrgao: b.rgOrgao, semRg: b.semRg, email: b.email, celular: b.celular, tipo: 'Dependente', parentesco: d.parentesco, titular: tb.nome, menor: d.menor, tele: d.tele, odonto: d.odonto });
       });
     });
   }
