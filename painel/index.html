@@ -541,7 +541,7 @@ function empresa(d){
       el('div', { class: 'fields' }, el('label', { class: 'f' }, 'Nome completo', nome), el('label', { class: 'f' }, 'CPF', cpf), el('label', { class: 'f' }, 'Nascimento', nasc), el('label', { class: 'f' }, 'Tipo', tipo),
         el('label', { class: 'f' }, 'E-mail (opcional)', email), el('label', { class: 'f' }, 'Celular (opcional)', cel)),
       depBox,
-      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso (R$ 44,90); a Assistência Funeral vale para o titular de 18 a 75 anos na contratação. Dependente: R$ 29,90 por mês, com os mesmos benefícios do titular (exceto Assistência Funeral), até 4 por titular. A inclusão entra na próxima fatura. Com e-mail, quem tem 18 anos ou mais ganha acesso próprio ao portal (entra com o CPF).'),
+      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso (R$ 44,90); a Assistência Funeral vale para o titular de 18 a 75 anos na contratação. Dependente: R$ 29,90 por mês, com os mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar), até 4 por titular. A inclusão entra na próxima fatura. Com e-mail, quem tem 18 anos ou mais ganha acesso próprio ao portal (entra com o CPF).'),
       el('div', { class: 'btns' }, btn, el('button', { type: 'button', class: 'btn gray', on: { click: function(){ aberto = false; area.textContent = ''; } } }, 'Cancelar')));
   }
   var linhas = d.beneficiarios.map(function(b){
@@ -584,7 +584,7 @@ var LINKS_BENEF = {
   kiddleAndroid: 'https://play.google.com/store/apps/details?id=br.com.kiddlepass.newapp&hl=pt_BR',
   kiddleSite:    'https://www.kiddlepass.com/',
   totalpass:     'https://totalpass.com/br/colaboradores/',
-  clubeHap:      'https://clube.hapvidandi.com.br/'
+  clubeHap:      'https://clube.hapvida.com.br/'
 };
 var SERVICOS = {
   tele: { nome: 'Telemedicina 24h', direito: 'todos', usa: 'tele',
@@ -650,18 +650,18 @@ var SERVICOS = {
       '<b>Escolha as aulas e agende.</b> O responsável acompanha tudo pela agenda do adulto.'
     ],
     avisos: ['As aulas têm professor e verificação de idade na turma.'] },
-  totalpass: { nome: 'TotalPass · Bem-estar', direito: 'todos', usa: 'odonto',
-    resumo: 'Plano de entrada gratuito da TotalPass (TP Free), para o titular e os dependentes: aplicativos parceiros com aulas de treino on-line, plano alimentar personalizado, terapia on-line, meditação guiada e atenção plena. Não inclui academias nem estúdios.',
+  totalpass: { nome: 'TotalPass · Bem-estar', direito: 'titular', usa: 'odonto',
+    resumo: 'Plano de entrada gratuito da TotalPass (TP Free), exclusivo do titular: aplicativos parceiros com aulas de treino on-line, plano alimentar personalizado, terapia on-line, meditação guiada e atenção plena. Não inclui academias nem estúdios.',
     links: [
       { nome: 'Ativar TotalPass', desc: 'totalpass.com/br/colaboradores', url: LINKS_BENEF.totalpass },
       { nome: 'Serviços Hapvida +odonto', desc: 'Card TotalPass em Boas-vindas', url: LINKS_BENEF.boasVindas }
     ],
     passos: [
       '<b>Acesse a TotalPass</b> pelo botão acima (totalpass.com/br/colaboradores). Ela também está em hapvida.com.br/maisodonto, menu Serviços, Boas-vindas.',
-      '<b>Faça o seu cadastro</b> e escolha o plano TP Free, que não tem custo.',
+      '<b>Faça o cadastro do titular</b> e escolha o plano TP Free, que não tem custo.',
       '<b>Baixe o app TotalPass</b> e abra os aplicativos parceiros que já vêm no plano.'
     ],
-    avisos: ['Vale para o titular e para os dependentes.'] },
+    avisos: ['Benefício exclusivo do titular.'] },
   funeral: { nome: 'Assistência Funeral', direito: 'titular', usa: 'odonto',
     resumo: 'Organização completa do funeral do titular (18 a 75 anos na contratação), com cobertura de até R$ 5.000 por evento, em todo o Brasil e sem a família precisar adiantar dinheiro: taxas e documentação, preparo do corpo, urna, sala de velório, sepultamento (sepultura por até 3 anos) ou cremação quando disponível, traslado dentro do Brasil, carro funerário até 250 km e ornamentação.',
     links: [
@@ -770,7 +770,7 @@ function abaVisao(page, d){
       el('p', { class: 'note', style: 'margin-top:10px' }, 'Para alterar algum dado, fale com o SAC pelo WhatsApp (11) 92771-7802.')),
     el('section', { class: 'card', style: 'gap:12px' }, el('h2', null, 'Meu plano e dependentes'),
       el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' }, el('span', { class: 'tag' }, 'Telemedicina 24h'), pl.odonto ? el('span', { class: 'tag' }, 'Odonto') : null,
-        pl.odonto ? el('span', { class: 'tag' }, 'Bem-estar') : null, pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Kids') : null,
+        pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Bem-estar') : null, pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Kids') : null,
         pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Assistência Funeral') : null, el('span', { class: 'tag' }, 'Clube de vantagens')),
       d.dependentes.length ? d.dependentes.map(function(x){
         return el('div', { class: 'dep' }, el('div', null, el('strong', { style: 'font-weight:600;font-size:14.5px' }, x.nome), el('small', null, x.parentesco + ' · CPF ' + x.cpf)),
