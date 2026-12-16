@@ -130,6 +130,17 @@ label.c input{width:18px;height:18px}
 .aviso2{background:#FFF8E6;border-radius:10px;padding:10px 12px;margin-top:4px}
 .aviso2 p{margin:0 0 6px;font-size:12.5px;color:#7A4B00;line-height:1.45}
 .aviso2 p:last-child{margin-bottom:0}
+/* rede de atendimento odonto (16/12/2026) */
+.rede-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}
+.rede-item{border:1px solid var(--linha);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.rede-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.rede-top strong{font-weight:600;font-size:14.5px;line-height:1.35}
+.rede-item p{margin:0;font-size:13.5px;color:#334155;line-height:1.45}
+.rede-item small{font-size:12.5px;color:var(--cinza);line-height:1.4}
+.rede-esp{display:flex;flex-wrap:wrap;gap:6px}
+.rede-esp span{padding:3px 9px;border-radius:999px;background:#EAF2FC;color:var(--azul);font-size:12px;font-weight:600}
+.rede-acoes{display:flex;flex-wrap:wrap;gap:4px 16px}
+.rede-acoes a{font-size:13.5px;font-weight:600;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
 @media (max-width:640px){.side{border-right:0;border-bottom:1px solid var(--linha)}.me{margin-top:0}}
 </style>
 </head>
@@ -519,6 +530,18 @@ function empresa(d){
     el('div', { class: 'kpi' }, el('span', null, 'Situação do pagamento'), el('div', null, badge(c ? c.situacao : '—')),
       prox && seguro(prox.boleto || prox.pagar) ? el('a', { href: seguro(prox.boleto || prox.pagar), target: '_blank', rel: 'noopener noreferrer', style: 'font-size:13.5px;font-weight:600;text-decoration:none' }, 'Baixar boleto / pagar (2ª via)') : null),
     el('div', { class: 'kpi' }, el('span', null, 'Contrato'), el('strong', { class: 'num', style: 'font-size:17px;font-weight:600' }, '+Odonto Premium TM TP CE'), btnPdf, linkCancelamento(d.cancelamento))));
+  // rede de atendimento odonto: pesquisa na própria tela, sem baixar arquivo (16/12/2026)
+  var redeArea = el('div', { style: 'display:flex;flex-direction:column;gap:14px' }), redeAberta = false;
+  var btnRede = el('button', { type: 'button', class: 'btn out', 'aria-expanded': 'false', on: { click: function(){
+    redeAberta = !redeAberta; btnRede.setAttribute('aria-expanded', String(redeAberta));
+    btnRede.textContent = redeAberta ? 'Fechar pesquisa' : 'Pesquisar rede de atendimento';
+    redeArea.textContent = '';
+    if(redeAberta){ redeArea.appendChild(secRede('')); redeArea.appendChild(avisoRede()); }
+  } } }, 'Pesquisar rede de atendimento');
+  page.appendChild(el('section', { class: 'card' },
+    el('div', { class: 'row' }, el('div', null, el('h2', null, 'Rede de atendimento odonto'),
+      el('p', { class: 'note', style: 'margin-top:4px' }, 'Dentistas e clínicas credenciados Hapvida +odonto para os colaboradores. Pesquise por estado, cidade, bairro, especialidade ou nome.')), btnRede),
+    redeArea));
   var encerrado = d.cancelamento && (d.cancelamento.estado === 'desistiu' || d.cancelamento.estado === 'cancelado');
 
   // beneficiários
@@ -746,8 +769,8 @@ function cliente(d){
 }
 function desenharCliente(page, d){
   while(page.children.length > 1) page.removeChild(page.lastChild);
-  page.appendChild(pills([['visao', 'Visão geral'], ['plano', 'Meu plano'], ['carteirinhas', 'Carteirinhas'], ['clube', 'Clube de vantagens']], C.aba, function(v){ C.aba = v; desenharCliente(page, d); }, 'Navegar no portal'));
-  ({ visao: abaVisao, plano: abaPlano, carteirinhas: abaCarteirinhas, clube: abaClube })[C.aba](page, d);
+  page.appendChild(pills([['visao', 'Visão geral'], ['plano', 'Meu plano'], ['carteirinhas', 'Carteirinhas'], ['clube', 'Clube de vantagens'], ['rede', 'Rede de atendimento']], C.aba, function(v){ C.aba = v; desenharCliente(page, d); }, 'Navegar no portal'));
+  ({ visao: abaVisao, plano: abaPlano, carteirinhas: abaCarteirinhas, clube: abaClube, rede: abaRede })[C.aba](page, d);
 }
 function abaVisao(page, d){
   var k = d.carteirinha, wa = 'https://wa.me/' + d.sacWhatsapp + '?text=' + encodeURIComponent('Olá! Sou cliente Viva+ (protocolo ' + d.dados.protocolo + ') e preciso de ajuda.');
@@ -823,6 +846,139 @@ function abaClube(page, d){
     el('h2', null, 'Clube de Vantagens Hapvida'),
     el('p', { style: 'font-size:14px;color:#334155;line-height:1.5' }, 'Centenas de descontos em moda, viagens, pet shop, farmácias e mais, em todo o Brasil. Exclusivo para beneficiários Hapvida +odonto.'),
     el('a', { class: 'btn', style: 'align-self:flex-start', href: LINKS_BENEF.clubeHap, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir Clube de Vantagens')));
+}
+
+/* =============================== REDE DE ATENDIMENTO ODONTO (16/12/2026) =============================== */
+// Pesquisa na própria tela, sem baixar arquivo: estado › cidade › especialidade › bairro, rua ou nome.
+// Base: /painel/rede-odonto.js (arquivo da operadora, sem CPF/CNPJ), carregada só quando a pessoa abre a rede.
+function abaRede(page, d){
+  var pode = clienteTemDireito(d, 'odonto');
+  page.appendChild(el('section', { class: 'card' }, el('h2', null, 'Rede de atendimento odonto'),
+    el('p', { class: 'note' }, 'Dentistas e clínicas credenciados Hapvida +odonto. Pesquise por estado, cidade, bairro, especialidade ou nome.'),
+    pode ? secRede(d.dados && d.dados.cidade) : el('p', { class: 'empty' }, 'A odontologia não está disponível para o seu cadastro.'),
+    pode ? avisoRede() : null));
+}
+var REDE = { uf: '', cid: '', esp: '', q: '', n: 24, auto: false };
+var REDE_ESP = { 'ODONTOLOGIA CLINICA': 'Clínico geral', 'URGENCIA/EMERGENCIA 24 HORAS': 'Urgência 24 horas', 'URGENCIA/EMERGENCIA DIURNA': 'Urgência diurna',
+  'URGENCIA/EMERGENCIA NOTURNA': 'Urgência noturna', 'URGENCIA/EMERGENCIA NOTURNA SOBREAVISO': 'Urgência noturna (sobreaviso)', 'ODONTOPEDIATRIA': 'Odontopediatria (crianças)',
+  'ENDODONTIA': 'Endodontia (canal)', 'PERIODONTIA': 'Periodontia (gengiva)', 'CIRURGIA ODONTOLOGICA': 'Cirurgia', 'PROTESE DENTARIA': 'Prótese', 'RADIOLOGIA': 'Radiologia (raio-x)',
+  'ORTODONTIA': 'Ortodontia', 'IMPLANTES ODONTO': 'Implantes', 'DTM ODONTO': 'DTM (articulação da mandíbula)', 'ODONTO ESTOMATOLOGIA': 'Estomatologia' };
+var REDE_UF = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão',
+  MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro',
+  RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+function semAc(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+var redeCarga = null;
+function redeDados(){
+  if(window.VIVA_REDE_OD && window.VIVA_REDE_OD.ufs) return Promise.resolve(window.VIVA_REDE_OD);
+  if(redeCarga) return redeCarga;
+  redeCarga = new Promise(function(ok, falha){
+    var s = document.createElement('script'); s.src = '/painel/rede-odonto.js'; s.async = true;
+    s.onload = function(){ if(window.VIVA_REDE_OD && window.VIVA_REDE_OD.r) ok(redePrepara(window.VIVA_REDE_OD)); else { redeCarga = null; falha(); } };
+    s.onerror = function(){ redeCarga = null; s.remove(); falha(); };
+    document.head.appendChild(s);
+  });
+  return redeCarga;
+}
+// linha: [uf, cidade, bairro, nome, 'c' clínica | 'd' dentista, clínica onde o dentista atende, endereço, referência, telefone, telefone 2, especialidades]
+function redePrepara(D){
+  if(D.ufs) return D;
+  var ufs = {}, nCid = 0;
+  D.r.forEach(function(r){
+    r[11] = semAc([r[3], r[5], r[2], r[6], r[1]].join(' '));
+    var U = ufs[r[0]] || (ufs[r[0]] = { total: 0, cid: {}, lista: [], todos: [] });
+    if(!U.cid[r[1]]){ U.cid[r[1]] = []; U.lista.push(r[1]); nCid++; }
+    U.cid[r[1]].push(r); U.todos.push(r); U.total++;
+  });
+  Object.keys(ufs).forEach(function(u){ ufs[u].lista.sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); }); });
+  D.ufs = ufs; D.nCid = nCid;
+  return D;
+}
+// cidade do cadastro ("Cidade / UF") para já abrir a rede no lugar certo
+function redeLocal(D, txt){
+  var t = String(txt || '').trim(); if(!t) return null;
+  var m = /^(.*?)[\s\/\-–,]+([A-Za-z]{2})$/.exec(t), uf = m && D.ufs[m[2].toUpperCase()] ? m[2].toUpperCase() : '', nome = semAc(m && uf ? m[1] : t);
+  var achou = null;
+  (uf ? [uf] : Object.keys(D.ufs)).forEach(function(u){ D.ufs[u].lista.forEach(function(c){ if(!achou && semAc(c) === nome) achou = [u, c]; }); });
+  return achou || (uf ? [uf, ''] : null);
+}
+function secRede(local){
+  var box = el('div', { style: 'display:flex;flex-direction:column;gap:14px' });
+  var st = el('p', { class: 'empty', role: 'status' }, 'Carregando a rede…');
+  box.appendChild(st);
+  redeDados().then(function(D){ box.textContent = ''; montarRede(box, D, local); }, function(){
+    st.textContent = 'Não foi possível carregar a rede agora. Confira a internet e tente de novo.';
+    box.appendChild(el('button', { type: 'button', class: 'btn gray', style: 'align-self:flex-start', on: { click: function(){ box.replaceWith(secRede(local)); } } }, 'Tentar de novo'));
+  });
+  return box;
+}
+function montarRede(box, D, local){
+  if(!REDE.auto){ REDE.auto = true; var l = redeLocal(D, local); if(l){ REDE.uf = l[0]; REDE.cid = l[1]; } }
+  var ufs = Object.keys(D.ufs).sort(function(a, b){ return (REDE_UF[a] || a).localeCompare(REDE_UF[b] || b, 'pt-BR'); });
+  var selUf = el('select', null, el('option', { value: '' }, 'Escolha o estado'), ufs.map(function(u){ return el('option', { value: u }, (REDE_UF[u] || u) + ' (' + milhar(D.ufs[u].total) + ')'); }));
+  var selCid = el('select');
+  var esps = Object.keys(REDE_ESP).filter(function(e){ return D.r.some(function(r){ return r[10].indexOf(e) >= 0; }); });
+  var selEsp = el('select', null, el('option', { value: '' }, 'Todas as especialidades'), esps.map(function(e){ return el('option', { value: e }, REDE_ESP[e]); }));
+  var busca = el('input', { type: 'search', autocomplete: 'off', placeholder: 'Bairro, rua ou nome do dentista' });
+  var cont = el('p', { class: 'note', 'aria-live': 'polite' }), res = el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
+  function cidades(){
+    selCid.textContent = '';
+    selCid.appendChild(el('option', { value: '' }, REDE.uf ? 'Escolha a cidade' : 'Escolha antes o estado'));
+    if(REDE.uf) D.ufs[REDE.uf].lista.forEach(function(c){ selCid.appendChild(el('option', { value: c }, c + ' (' + D.ufs[REDE.uf].cid[c].length + ')')); });
+    selCid.disabled = !REDE.uf; selCid.value = REDE.cid;
+  }
+  function resultados(){
+    res.textContent = '';
+    if(!REDE.uf){ cont.textContent = ''; res.appendChild(el('p', { class: 'empty' }, 'Escolha o estado para ver os dentistas e clínicas credenciados. São ' + milhar(D.r.length) + ' credenciados em ' + milhar(D.nCid) + ' cidades de todo o Brasil.')); return; }
+    var U = D.ufs[REDE.uf], q = semAc(REDE.q), pal = q ? q.split(' ') : [];
+    if(!REDE.cid && q.length < 3){
+      cont.textContent = milhar(U.total) + ' credenciados em ' + U.lista.length + (U.lista.length === 1 ? ' cidade' : ' cidades') + ' (' + (REDE_UF[REDE.uf] || REDE.uf) + '). Escolha a cidade ou pesquise pelo bairro, rua ou nome.';
+      var top = U.lista.slice().sort(function(a, b){ return U.cid[b].length - U.cid[a].length || a.localeCompare(b, 'pt-BR'); }).slice(0, 24);
+      res.appendChild(el('div', { class: 'pills', role: 'group', 'aria-label': 'Cidades com mais credenciados' }, top.map(function(c){
+        return el('button', { type: 'button', class: 'pill', on: { click: function(){ REDE.cid = c; REDE.n = 24; selCid.value = c; resultados(); } } }, c + ' (' + U.cid[c].length + ')');
+      })));
+      return;
+    }
+    var lista = (REDE.cid ? U.cid[REDE.cid] || [] : U.todos).filter(function(r){
+      return (!REDE.esp || r[10].indexOf(REDE.esp) >= 0) && pal.every(function(p){ return r[11].indexOf(p) >= 0; });
+    });
+    var onde = REDE.cid ? REDE.cid + '/' + REDE.uf : (REDE_UF[REDE.uf] || REDE.uf);
+    cont.textContent = milhar(lista.length) + (lista.length === 1 ? ' credenciado' : ' credenciados') + ' em ' + onde + (REDE.esp ? ' · ' + REDE_ESP[REDE.esp] : '') + (q ? ' · "' + REDE.q.trim() + '"' : '') + '. Lista da operadora de ' + D.v + '.';
+    if(!lista.length){
+      res.appendChild(el('p', { class: 'empty' }, REDE.esp || q ? 'Nenhum credenciado com esse filtro. Tente outra especialidade, outro bairro ou limpe a pesquisa.' : 'Nenhum credenciado nesta cidade. Veja as cidades próximas.'));
+      return;
+    }
+    res.appendChild(el('div', { class: 'rede-lista' }, lista.slice(0, REDE.n).map(cardRede)));
+    if(lista.length > REDE.n) res.appendChild(el('button', { type: 'button', class: 'btn gray', style: 'align-self:center', on: { click: function(){ REDE.n += 24; resultados(); } } }, 'Mostrar mais (' + milhar(lista.length - REDE.n) + ')'));
+  }
+  selUf.value = REDE.uf; cidades();
+  selEsp.value = REDE.esp; busca.value = REDE.q;
+  selUf.addEventListener('change', function(){ REDE.uf = selUf.value; REDE.cid = ''; REDE.n = 24; cidades(); resultados(); });
+  selCid.addEventListener('change', function(){ REDE.cid = selCid.value; REDE.n = 24; resultados(); });
+  selEsp.addEventListener('change', function(){ REDE.esp = selEsp.value; REDE.n = 24; resultados(); });
+  busca.addEventListener('input', function(){ REDE.q = busca.value; REDE.n = 24; resultados(); });
+  box.appendChild(el('div', { class: 'fields' }, el('label', { class: 'f' }, 'Estado', selUf), el('label', { class: 'f' }, 'Cidade', selCid),
+    el('label', { class: 'f' }, 'Especialidade', selEsp), el('label', { class: 'f' }, 'Pesquisar', busca)));
+  box.appendChild(cont); box.appendChild(res);
+  resultados();
+}
+function cardRede(r){
+  var tels = [r[8], r[9]].filter(Boolean);
+  var mapa = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([r[6], r[2], r[1], r[0]].filter(Boolean).join(', '));
+  return el('article', { class: 'rede-item' },
+    el('div', { class: 'rede-top' }, el('strong', null, r[3]), el('span', { class: 'badge ' + (r[4] === 'c' ? 'b-ok' : 'b-off') }, r[4] === 'c' ? 'Clínica' : 'Dentista')),
+    r[5] ? el('small', null, 'Atende em: ' + r[5]) : null,
+    el('p', null, r[6] + (r[2] ? ' · ' + r[2] : '') + ' · ' + r[1] + '/' + r[0]),
+    r[7] ? el('small', null, 'Referência: ' + r[7]) : null,
+    r[10].length ? el('div', { class: 'rede-esp' }, r[10].map(function(e){ return el('span', null, REDE_ESP[e] || e); })) : null,
+    el('div', { class: 'rede-acoes' },
+      tels.map(function(t){ var n = t.replace(/\D/g, ''); return el('a', { href: 'tel:' + (n.length >= 10 ? '+55' + n : n), 'aria-label': 'Ligar para ' + r[3] + ': ' + t }, t); }),
+      el('a', { href: mapa, target: '_blank', rel: 'noopener noreferrer' }, 'Ver no mapa')));
+}
+function avisoRede(){
+  return el('div', { class: 'aviso2' },
+    el('p', null, 'Ligue antes para confirmar o atendimento e leve a carteirinha (aba Carteirinhas do Acesso Cliente) com um documento com foto.'),
+    el('p', null, 'A especialidade mostra o que o dentista atende. Aparelho ortodôntico, implante e clareamento não são cobertos pelo plano.'),
+    el('p', null, 'Dor de dente fora de hora? Urgência 24 horas pelo SAC Odonto 0800 275 9092. A rede pode mudar: em caso de dúvida, confirme no SAC Odonto.'));
 }
 
 /* =============================== FINANCEIRO =============================== */
