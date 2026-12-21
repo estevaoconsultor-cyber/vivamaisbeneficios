@@ -1506,6 +1506,21 @@ $('s2').addEventListener('submit', function(e){
     var enviados = 0, ultimo = '', pendente = null, concluido = false, idMem = '';
     var NOMES = ['dados', 'documentos', 'pagamento'];
     var CAMPOS = ['nome', 'email', 'fone', 'cidade', 'uf', 'razao', 'fantasia', 'pjEmail', 'pjFone', 'pjCidade', 'pjUf', 'rhNome', 'repNome', 'pgto'];
+    // por que não concluiu (21/12/2026): vai junto para o cartão do CRM. Só nomes de campos, nunca o que a pessoa digitou.
+    var motivo = '';
+    function rotulo(el){
+      try {
+        if (el.id === 'c1w') return 'aceite do contrato';
+        if (el.id === 'c2w') return 'autorização de dados (LGPD)';
+        if (el.id === 'c3w') return 'declaração das informações';
+        var lb = el.id ? document.querySelector('label[for="' + el.id + '"]') : null;
+        if (!lb && el.parentNode) lb = el.parentNode.querySelector('label');
+        var t = lb ? ((lb.childNodes[0] && lb.childNodes[0].nodeType === 3) ? lb.childNodes[0].textContent : lb.textContent) : '';
+        t = String(t || '').replace(/\s+/g, ' ').trim();
+        if (el.closest && el.closest('.ben')) t = 'beneficiário: ' + (t || 'dados');
+        return t.slice(0, 40);
+      } catch (e) { return ''; }
+    }
 
     function $$(id){ return document.getElementById(id); }
     function v(id){ var el = $$(id); return el ? String(el.value || '').trim() : ''; }
@@ -1553,6 +1568,7 @@ $('s2').addEventListener('submit', function(e){
       if (!foneOk(o.telefone)) delete o.telefone;
       ['nome', 'contato', 'cidade', 'uf'].forEach(function(k){ if (!o[k]) delete o[k]; });
       if (v('pgto')) o.forma_pagamento = v('pgto');
+      if (etapa !== 'enviado') o.motivo = motivo || 'Não clicou em Concluir contratação';
       try {
         if (typeof totais === 'function' && S && S.grupos && S.grupos.length) {
           var t = totais();
@@ -1637,6 +1653,32 @@ $('s2').addEventListener('submit', function(e){
     document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') agora(); });
     window.addEventListener('pagehide', agora);
 
+    // tocou em "Concluir contratação": registra o que barrou (campos com erro) ou que o envio começou.
+    // Este ouvinte roda depois da validação do formulário, então só lê as marcas de erro que ela deixou.
+    if (form) {
+      form.addEventListener('submit', function(){
+        try {
+          if (concluido) return;
+          var ruins = document.querySelectorAll('#s2 .bad'), lista = [];
+          for (var i = 0; i < ruins.length && lista.length < 6; i++) { var r = rotulo(ruins[i]); if (r && lista.indexOf(r) < 0) lista.push(r); }
+          motivo = ruins.length ? 'Tentou concluir, mas faltou ou está errado: ' + (lista.join(', ') || 'algum campo') : 'Tocou em Concluir e o envio começou, mas não terminou';
+          if (alcance < 3) alcance = 3;
+          agora();
+        } catch (e) {}
+      });
+    }
+    // erro no envio (sistema ou conexão): guarda a mensagem que a pessoa viu
+    var caixaErro = $$('sendErr');
+    if (caixaErro && 'MutationObserver' in window) {
+      new MutationObserver(function(){
+        try {
+          if (concluido || !caixaErro.classList.contains('on')) return;
+          motivo = 'Erro ao enviar: ' + String(caixaErro.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+          agora();
+        } catch (e) {}
+      }).observe(caixaErro, { attributes: true, attributeFilter: ['class'] });
+    }
+
     // contratação concluída: o cartão vai para "Aguardando Pagamento"
     var feito = $$('done');
     if (feito && 'MutationObserver' in window) {
@@ -1644,7 +1686,10 @@ $('s2').addEventListener('submit', function(e){
         try {
           if (concluido || !feito.classList.contains('on')) return;
           var wa = $$('waLink');
-          if (!wa || wa.style.display !== 'none') return;            // seguiu só pelo WhatsApp: continua no carrinho
+          if (!wa || wa.style.display !== 'none') {                  // seguiu só pelo WhatsApp: continua no carrinho
+            if (motivo.indexOf('WhatsApp') < 0) { motivo = 'O envio não foi confirmado pelo sistema; a pessoa seguiu pelo WhatsApp'; agora(); }
+            return;
+          }
           if (pendente) { clearTimeout(pendente); pendente = null; }
           var ex = {}, pr = ($$('proto') || {}).textContent || '', pb = $$('payBox'), pl = $$('payLink'), fp = v('pgto');
           if (/^[A-Za-z0-9]{2,8}-[A-Za-z0-9]{3,12}$/.test(pr)) ex.protocolo = pr;
