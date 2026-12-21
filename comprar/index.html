@@ -1704,5 +1704,77 @@ $('s2').addEventListener('submit', function(e){
   } catch (e) {}
 })();
 </script>
+
+<script>
+/* =====================================================================
+   Retomada do carrinho (21/12/2026)
+   O botão "Concluir pagamento" do WhatsApp abre /comprar/?retomar=<código do carrinho da pessoa>.
+   - já tem cobrança: abre o Pix/cartão dela (Asaas), sem criar outra venda
+   - ainda está no carrinho: segue no MESMO cartão do CRM, com os dados já preenchidos
+   - já é cliente, ou contratação enviada sem link: só avisa
+   Sem código, ou código desconhecido: o fluxo de sempre, sem mudança.
+   ===================================================================== */
+(function(){
+  try {
+    var m = location.search.match(/[?&]retomar=([A-Za-z0-9_-]{12,48})(&|$)/);
+    if (!m) return;
+    var cod = m[1];
+    try {   // tira o código do endereço (não fica no histórico nem em link copiado)
+      var q = location.search.replace(/^\?/, '').split('&').filter(function(p){ return p && p.indexOf('retomar=') !== 0; }).join('&');
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+    } catch (e) {}
+    var el = document.getElementById('avisoTeste');
+    function aviso(txt){ if (el) { el.textContent = txt; el.hidden = false; } }
+    function por(id, val){ var x = document.getElementById(id); if (x && val && !x.value) x.value = String(val); }
+    function fone(s){
+      var d = String(s || '').replace(/\D/g, '');
+      if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
+      return (d.length === 10 || d.length === 11) ? maskFone(d) : '';
+    }
+    function primeiroNome(s){ var p = String(s || '').trim().split(/\s+/)[0] || ''; return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : ''; }
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var tempo = setTimeout(function(){ if (ctl) ctl.abort(); }, 8000);
+    fetch('https://kdvydcfpgbqwzpeqbpvb.supabase.co/functions/v1/viva-retomar', {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ cart: cod }),
+      credentials: 'omit', mode: 'cors', signal: ctl ? ctl.signal : undefined
+    })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        clearTimeout(tempo);
+        if (!j || !j.ok) return;
+        if (j.acao === 'pagar' && typeof j.link === 'string' && /^https:\/\/([a-z0-9-]+\.)*asaas\.com\/[A-Za-z0-9\/_?=.-]{1,200}$/i.test(j.link)) {
+          aviso('Abrindo o seu pagamento…');
+          location.replace(j.link);
+          return;
+        }
+        if (j.acao === 'concluido') { aviso('O seu Viva+ já está contratado e o pagamento foi confirmado. Qualquer dúvida, fale com a gente pelo WhatsApp.'); return; }
+        if (j.acao === 'aguardando') { aviso('Já recebemos a sua contratação. Em instantes a nossa equipe envia o link de pagamento pelo WhatsApp.'); return; }
+        if (j.acao !== 'continuar') return;
+        // mesmo cartão do CRM: o acompanhamento do carrinho passa a usar este código
+        try { localStorage.setItem('vb_carrinho', JSON.stringify({ id: cod, t: Date.now() })); } catch (e) {}
+        if (!S.tipo) escolherTipo(j.tipo === 'pj' ? 'pj' : 'pf');
+        if (S.tipo === 'pj') {
+          por('razao', j.nome); por('rhNome', j.contato); por('pjEmail', j.email); por('pjFone', fone(j.telefone)); por('pjCidade', j.cidade); por('pjUf', j.uf);
+        } else {
+          por('nome', j.nome); por('email', j.email); por('fone', fone(j.telefone)); por('cidade', j.cidade); por('uf', j.uf);
+        }
+        var fp = String(j.forma_pagamento || '');
+        if (fp) {   // a lista de formas de pagamento só é montada ao tocar em Prosseguir
+          var poe = function(){
+            setTimeout(function(){
+              var pg = document.getElementById('pgto');
+              if (!pg || pg.value) return;
+              for (var i = 0; i < pg.options.length; i++) { if (pg.options[i].value === fp) { pg.value = fp; return; } }
+            }, 0);
+          };
+          ['go1', 'go1b'].forEach(function(id){ var b = document.getElementById(id); if (b) b.addEventListener('click', poe); });
+        }
+        var nome = primeiroNome(S.tipo === 'pj' ? j.contato : j.nome);
+        aviso((nome ? 'Olá, ' + nome + '! ' : '') + 'Continuamos de onde você parou: os seus dados já estão preenchidos. Confira quem vai usar o plano e toque em Prosseguir para concluir o pagamento.');
+      })
+      .catch(function(){ clearTimeout(tempo); });
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
