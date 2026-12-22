@@ -727,7 +727,7 @@ var S = { tipo: null, grupos: [] };   // grupo = titular/colaborador { odonto, d
 /* =====================================================================
    TESTE GRÁTIS — campanha de 22/12/2026: vale para toda pessoa física que escolher cartão, venha do site, da Laura ou dos anúncios.
    Crédito: 7 dias grátis (cartão de crédito cadastrado agora; a 1ª cobrança só no fim do teste, depois todo mês no mesmo cartão).
-   Pix: cobrado na hora. Com ?teste=7 no endereço, a 1ª parcela sai com 50% de desconto; sem ele, no valor cheio. Quem desiste no prazo recebe o valor pago de volta.
+   Pix: cobrado na hora, com 50% de desconto na 1ª parcela, venha de onde vier (Estevão, 22/12/2026); depois, valor cheio. Quem desiste no prazo recebe o valor pago de volta.
    Quem volta da página do cartão sem cadastrar recebe na hora um Pix (também com 50% na 1ª parcela) para ativar.
    Empresa (CNPJ) continua no fluxo de sempre.
    ===================================================================== */
@@ -740,7 +740,7 @@ var PG_TESTE = [
 function primeiraPix(v){ var c = Math.round(Number(v) * 100); return Math.round(c * (100 - TESTE_PIX_DESCONTO) / 100) / 100; }   // mesma conta do servidor (centavo ímpar arredonda para cima)
 var HINT_DESIST = '';
 function testeOn(){ return S.tipo === 'pf'; }
-function pixCheio(){ return !TESTE; }   // Pix sem o desconto da 1ª parcela: segue como contratação comum
+function pixCheio(){ return false; }   // true = Pix sem o desconto da 1ª parcela (contratação comum). Desde 22/12/2026 o desconto vale para toda pessoa física no Pix
 function hojeBR(){   // hoje em Brasília (aaaa-mm-dd), mesmo com o aparelho em outro fuso
   try {
     var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -762,7 +762,7 @@ function textoFinal(modo, total, primeira, fimBR){
   if(modo === 'credito') return '<b>O seu teste grátis vai até ' + fimBR + '.</b> O cadastro é feito em até 48 horas e os 7 dias de teste contam a partir dele. ' +
     'Nessa data será cobrada a 1ª mensalidade, de <b>' + total + '</b>, no cartão de crédito cadastrado e, depois, todo mês. Cancelando antes, você não paga nada. Ao concluir, você autoriza essa cobrança recorrente.';
   if(modo === 'pix' && pixCheio()) return '<b>Você paga ' + total + ' hoje</b>, com Pix: é a 1ª mensalidade (pré-pago), que vale até o próximo vencimento. As próximas vencem todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação.';
-  if(modo === 'pix') return '<b>Você paga ' + primeira + ' hoje:</b> a 1ª parcela, com ' + TESTE_PIX_DESCONTO + '% de desconto, em vez de ' + total + '. Nos meses seguintes, a mensalidade é de <b>' + total + '</b>, com o Pix enviado por e-mail. ' +
+  if(modo === 'pix') return '<b>Você paga ' + primeira + ' hoje:</b> a 1ª parcela, com ' + TESTE_PIX_DESCONTO + '% de desconto, em vez de ' + total + '. Nos meses seguintes, a mensalidade é de <b>' + total + '</b>, todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação, com o Pix enviado por e-mail. ' +
     'O cadastro é feito em até 48 horas e, a partir dele, você tem 7 dias para desistir: <b>até ' + fimBR + '</b>, com o valor pago estornado imediatamente.';
   return '<b>Escolha como começar.</b> Com o cartão de crédito, o teste grátis vai até <b>' + fimBR + '</b> (o cadastro é feito em até 48 horas e os 7 dias contam a partir dele). ' + (pixCheio() ? 'Com o Pix, a 1ª mensalidade é paga agora.' : 'Com o Pix, você começa já e a 1ª parcela sai com ' + TESTE_PIX_DESCONTO + '% de desconto.');
 }
