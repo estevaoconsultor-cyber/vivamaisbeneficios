@@ -1576,6 +1576,39 @@
       .pillar-card {
         overflow: hidden;
       }
+      /* ---------- Marcas parceiras no cartão do Clube ---------- */
+      .clube-marcas {
+        list-style: none;
+        margin: 16px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .clube-marcas li {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #334155;
+      }
+      .pillar-card .clube-marcas img {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        object-fit: cover;
+      }
+      .pillar-card .clube-nota {
+        margin-top: 10px;
+        font-size: 11.5px;
+        color: #64748b;
+      }
       .pillar-emoji {
         display: flex;
         align-items: center;
@@ -2929,6 +2962,21 @@
             <img src="img/selo-clube.png" alt="Viva+ Clube" loading="lazy" />
             <h3>Clube de Vantagens</h3>
             <p>Mais de 300 parceiros em todo o Brasil, com descontos em moda, viagens, educação, lazer e nas maiores redes de farmácia.</p>
+            <ul class="clube-marcas" aria-label="Alguns parceiros do clube">
+              <li><img src="/img/parceiros/drogasil" alt="Drogasil" title="Drogasil" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/pague-menos" alt="Pague Menos" title="Pague Menos" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/renner" alt="Renner" title="Renner" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/netshoes" alt="Netshoes" title="Netshoes" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/magalu" alt="Magalu" title="Magalu" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/casas-bahia" alt="Casas Bahia" title="Casas Bahia" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/o-boticario" alt="O Boticário" title="O Boticário" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/cinemark" alt="Cinemark" title="Cinemark" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/decolar" alt="Decolar" title="Decolar" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/localiza" alt="Localiza" title="Localiza" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/petz" alt="Petz" title="Petz" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+              <li><img src="/img/parceiros/anhanguera" alt="Anhanguera" title="Anhanguera" loading="lazy" onerror="this.parentNode.textContent=this.alt" /></li>
+            </ul>
+            <p class="clube-nota">Alguns dos parceiros. Ofertas e marcas podem mudar.</p>
           </div>
           <div class="pillar-card fade-in-up">
             <div class="pillar-photo"><img src="https://images.unsplash.com/photo-1758273241078-8eec353836be?auto=format&fit=crop&w=800&q=70" alt="Sessão de apoio psicológico" loading="lazy" onerror="this.parentNode.remove()" /></div>

@@ -1,6 +1,18 @@
 {
   "rewrites": [
-    { "source": "/guias/:arquivo", "destination": "https://pulseanalytics.ia.br/assets/docs/:arquivo" }
+    { "source": "/guias/:arquivo", "destination": "https://pulseanalytics.ia.br/assets/docs/:arquivo" },
+    { "source": "/img/parceiros/drogasil", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/6Z9BUMe3x9PbNb9B.png" },
+    { "source": "/img/parceiros/pague-menos", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/zgY6yQKadad9KXqr.png" },
+    { "source": "/img/parceiros/renner", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/9RtWLpkOFYGb457r.png" },
+    { "source": "/img/parceiros/netshoes", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/QGcsYV2rDH9Qo6lW.png" },
+    { "source": "/img/parceiros/magalu", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/XbjRIwwbcWwPZnAP.png" },
+    { "source": "/img/parceiros/casas-bahia", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/4auBqgCZYM5ty0Hv.png" },
+    { "source": "/img/parceiros/o-boticario", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/q2iKdTatTsJ6nSXd.png" },
+    { "source": "/img/parceiros/cinemark", "destination": "https://assets.clubeparcerias.com.br/offers/nepBwxvPnBd3QZ45fTQltRdM4Ockgx-metabG9nb2NpbmVtYXJrLnBuZw==-.webp" },
+    { "source": "/img/parceiros/decolar", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/RyGK93qTmWEZ5BWE.png" },
+    { "source": "/img/parceiros/localiza", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/SZ4JHUEu6AlTnSyC.png" },
+    { "source": "/img/parceiros/petz", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/VBa4QiDOpIsijY7u.png" },
+    { "source": "/img/parceiros/anhanguera", "destination": "https://assets.clubeparcerias.com.br/clube_de_vantagens_hapvida/public/attachments/EHIGMfBARUyApnlE.png" }
   ],
   "redirects": [
     { "source": "/app", "destination": "/painel", "permanent": true },
