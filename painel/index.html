@@ -565,7 +565,7 @@ function empresa(d){
       el('div', { class: 'fields' }, el('label', { class: 'f' }, 'Nome completo', nome), el('label', { class: 'f' }, 'CPF', cpf), el('label', { class: 'f' }, 'Nascimento', nasc), el('label', { class: 'f' }, 'Tipo', tipo),
         el('label', { class: 'f' }, 'E-mail (opcional)', email), el('label', { class: 'f' }, 'Celular (opcional)', cel)),
       depBox,
-      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso (R$ 44,90); a Assistência Funeral vale para o titular de 18 a 75 anos na contratação. Dependente: R$ 29,90 por mês, com os mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar), até 4 por titular. A inclusão entra na próxima fatura. Com e-mail, quem tem 18 anos ou mais ganha acesso próprio ao portal (entra com o CPF).'),
+      el('p', { class: 'note' }, 'Titular: plano completo, tudo incluso, pelo valor do seu contrato; a Assistência Funeral vale para o titular de 18 a 75 anos na contratação. Dependente: R$ 29,90 por mês, com os mesmos benefícios do titular (exceto Assistência Funeral e Bem-estar), até 4 por titular. A inclusão entra na próxima fatura. Com e-mail, quem tem 18 anos ou mais ganha acesso próprio ao portal (entra com o CPF).'),
       el('div', { class: 'btns' }, btn, el('button', { type: 'button', class: 'btn gray', on: { click: function(){ aberto = false; area.textContent = ''; } } }, 'Cancelar')));
   }
   var linhas = d.beneficiarios.map(function(b){
