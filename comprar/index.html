@@ -732,7 +732,7 @@ var S = { tipo: null, grupos: [] };   // grupo = titular/colaborador { odonto, d
    Empresa (CNPJ) continua no fluxo de sempre.
    ===================================================================== */
 var TESTE = /[?&]teste=7(&|$)/.test(location.search);
-var TESTE_DIAS = 7, TESTE_CADASTRO_DIAS = 2, TESTE_PIX_DESCONTO = 50;   // 7 dias de teste, contados a partir do cadastro (feito em até 48 horas); Pix: 50% de desconto na 1ª parcela
+var TESTE_DIAS = 7, TESTE_CADASTRO_DIAS = 2, TESTE_PIX_DESCONTO = 50;   // 7 dias de teste, contados a partir do cadastro (feito em até 48 horas úteis); Pix: 50% de desconto na 1ª parcela
 var PG_TESTE = [
   { v: 'Cartão de crédito recorrente', modo: 'credito', t: 'Cartão de crédito', tag: '7 dias grátis', cls: '' },
   { v: 'PIX', modo: 'pix', t: 'Pix', tag: TESTE_PIX_DESCONTO + '% de desconto na 1ª parcela', cls: '' }
@@ -750,7 +750,11 @@ function hojeBR(){   // hoje em Brasília (aaaa-mm-dd), mesmo com o aparelho em 
   var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 }
 function somaDias(iso, n){ var p = iso.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
-function fimTesteISO(){ return somaDias(hojeBR(), TESTE_CADASTRO_DIAS + TESTE_DIAS); }   // muda a cada contratação: hoje + 48 h de cadastro + 7 dias
+// 48 horas úteis de cadastro: pula sábado, domingo e feriado nacional (mesma conta do servidor)
+var FERIADOS = ['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25','2027-03-26','2028-04-14','2029-03-30','2030-04-19'];
+function diaUtil(iso){ var w = new Date(iso + 'T12:00:00Z').getUTCDay(); return w !== 0 && w !== 6 && FERIADOS.indexOf(iso.slice(5)) < 0 && FERIADOS.indexOf(iso) < 0; }
+function somaUteis(iso, n){ while(n > 0){ iso = somaDias(iso, 1); if(diaUtil(iso)) n--; } return iso; }
+function fimTesteISO(){ return somaDias(somaUteis(hojeBR(), TESTE_CADASTRO_DIAS), TESTE_DIAS); }   // muda a cada contratação: hoje + 48 h úteis de cadastro + 7 dias
 function dataISOparaBR(iso){ return iso.split('-').reverse().join('/'); }
 function modoTeste(){ var v = $('pgto').value, i; for(i = 0; i < PG_TESTE.length; i++){ if(PG_TESTE[i].v === v) return PG_TESTE[i].modo; } return ''; }
 function textoOpcao(modo, total, primeira, fimBR){
@@ -760,12 +764,12 @@ function textoOpcao(modo, total, primeira, fimBR){
   return 'Início imediato: o Pix é gerado na hora e a 1ª parcela sai por <b>' + primeira + '</b>, em vez de ' + total + '. Depois, ' + total + ' por mês. Desistindo até ' + curta + ', o valor pago é estornado imediatamente.';
 }
 function textoFinal(modo, total, primeira, fimBR){
-  if(modo === 'credito') return '<b>O seu teste grátis vai até ' + fimBR + '.</b> O cadastro é feito em até 48 horas e os 7 dias de teste contam a partir dele. ' +
+  if(modo === 'credito') return '<b>O seu teste grátis vai até ' + fimBR + '.</b> O cadastro é feito em até 48 horas úteis e os 7 dias de teste contam a partir dele. ' +
     'Nessa data será cobrada a 1ª mensalidade, de <b>' + total + '</b>, no cartão de crédito cadastrado e, depois, todo mês. Cancelando antes, você não paga nada. Ao concluir, você autoriza essa cobrança recorrente.';
   if(modo === 'pix' && pixCheio()) return '<b>Você paga ' + total + ' hoje</b>, com Pix: é a 1ª mensalidade (pré-pago), que vale até o próximo vencimento. As próximas vencem todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação.';
   if(modo === 'pix') return '<b>Você paga ' + primeira + ' hoje:</b> a 1ª parcela, com ' + TESTE_PIX_DESCONTO + '% de desconto, em vez de ' + total + '. Nos meses seguintes, a mensalidade é de <b>' + total + '</b>, todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação, com o Pix enviado por e-mail. ' +
-    'O cadastro é feito em até 48 horas e, a partir dele, você tem 7 dias para desistir: <b>até ' + fimBR + '</b>, com o valor pago estornado imediatamente.';
-  return '<b>Escolha como começar.</b> Com o cartão de crédito, o teste grátis vai até <b>' + fimBR + '</b> (o cadastro é feito em até 48 horas e os 7 dias contam a partir dele). ' + (pixCheio() ? 'Com o Pix, a 1ª mensalidade é paga agora.' : 'Com o Pix, você começa já e a 1ª parcela sai com ' + TESTE_PIX_DESCONTO + '% de desconto.');
+    'O cadastro é feito em até 48 horas úteis e, a partir dele, você tem 7 dias para desistir: <b>até ' + fimBR + '</b>, com o valor pago estornado imediatamente.';
+  return '<b>Escolha como começar.</b> Com o cartão de crédito, o teste grátis vai até <b>' + fimBR + '</b> (o cadastro é feito em até 48 horas úteis e os 7 dias contam a partir dele). ' + (pixCheio() ? 'Com o Pix, a 1ª mensalidade é paga agora.' : 'Com o Pix, você começa já e a 1ª parcela sai com ' + TESTE_PIX_DESCONTO + '% de desconto.');
 }
 function atualizarTeste(){   // o que depende da forma escolhida
   var modo = modoTeste(), t = totais().total, total = money(t), primeira = money(primeiraPix(t)), fimBR = dataISOparaBR(fimTesteISO());
@@ -821,7 +825,7 @@ function finishTeste(data, j){
     $('topTitle').textContent = 'Falta só o cartão'; $('topSub').textContent = 'Cadastre o cartão para começar o teste grátis';
     badgeTxt('Aguardando o cartão');
     m.innerHTML = 'Para começar o seu teste grátis, cadastre o cartão de crédito na página segura do Asaas. <strong>Nada é cobrado hoje.</strong> ' +
-      'O seu cadastro é feito em até 48 horas e os 7 dias de teste contam a partir dele: o teste vai até <strong>' + fimBR + '</strong>. ' +
+      'O seu cadastro é feito em até 48 horas úteis e os 7 dias de teste contam a partir dele: o teste vai até <strong>' + fimBR + '</strong>. ' +
       'Nessa data será cobrada a 1ª mensalidade, de <strong>' + total + '</strong>, no cartão cadastrado e, depois, todo mês. ' +
       'Enviamos o contrato e o link do cartão para <strong>' + esc(email) + '</strong>. O link vale por 24 horas.';
     pl.textContent = 'Cadastrar o cartão e começar o teste'; pl.target = '_self'; pl.removeAttribute('rel');
@@ -839,7 +843,7 @@ function finishTeste(data, j){
     if(CONFIG.sacWhatsapp){ var w2 = $('waLink'); w2.href = 'https://wa.me/' + CONFIG.sacWhatsapp; w2.textContent = 'Falar com o atendimento'; w2.style.display = ''; }
     return;
   }
-  m.innerHTML = m.innerHTML.replace('O prazo é de até 48 horas.', 'O cadastro é feito em até 48 horas.') +
+  m.innerHTML = m.innerHTML.replace('O prazo é de até 48 horas úteis.', 'O cadastro é feito em até 48 horas úteis.') +
     ' A 1ª parcela, com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, é de <strong>' + primeira + '</strong>, em vez de ' + total + '; nos meses seguintes, ' + total + ' por mês. Você pode desistir até <strong>' + fimBR + '</strong>, com o valor pago estornado imediatamente.';
   pl.textContent = 'Pagar ' + primeira + ' com Pix';
   $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola. O link também foi enviado para o seu e-mail.';
@@ -1419,10 +1423,10 @@ $('s2').addEventListener('submit', function(e){
     if(saved){
       m.innerHTML = 'Recebemos ' + (pf ? 'sua ficha' : 'os dados da empresa e dos beneficiários') + '. Enviamos para <strong>' + esc(email) + '</strong> um e-mail de boas-vindas com ' +
         (pf ? 'o <strong>seu contrato em PDF</strong>' : 'o <strong>contrato da empresa</strong> e a <strong>ficha de beneficiários</strong> em PDF') +
-        '. Nossa equipe está conferindo tudo e, assim que o acesso estiver liberado, você receberá um <strong>e-mail</strong> e uma mensagem no <strong>WhatsApp</strong>. O prazo é de até 48 horas.';
+        '. Nossa equipe está conferindo tudo e, assim que o acesso estiver liberado, você receberá um <strong>e-mail</strong> e uma mensagem no <strong>WhatsApp</strong>. O prazo é de até 48 horas úteis.';
       $('waLink').style.display = 'none';
     } else {
-      m.textContent = 'Só falta confirmar: toque no botão abaixo para enviar os dados pelo WhatsApp. Assim que recebermos, ativamos o plano em até 48 horas.';
+      m.textContent = 'Só falta confirmar: toque no botão abaixo para enviar os dados pelo WhatsApp. Assim que recebermos, ativamos o plano em até 48 horas úteis.';
     }
     $('welAcesso').textContent = pf
       ? 'Use o CPF e o e-mail informados nesta ficha. O login só funciona depois que você receber a confirmação de ativação.'
@@ -1490,7 +1494,7 @@ $('s2').addEventListener('submit', function(e){
         var nome = j.nome ? ', ' + esc(j.nome) : '', valor = money(j.valor), prim = money(j.primeira || primeiraPix(j.valor));
         tick.textContent = '!'; h2.innerHTML = 'Falta só o Pix' + '<span id="wName">' + nome + '</span>'; badgeTxt('Aguardando o Pix'); $('topTitle').textContent = 'Falta só o Pix'; $('topSub').textContent = 'Pague para ativar o plano';
         msg.innerHTML = (motivo === 'expirou' ? 'O link do cartão venceu. ' : 'O cartão não foi cadastrado. ') + 'Para ativar o plano sem cartão, <strong>pague ' + prim + ' agora com Pix</strong>: é a 1ª parcela' + (prim === valor ? ' (o desconto do Pix vale uma vez por CPF e já foi usado)' : ', com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, em vez de ' + valor) + '; depois, ' + valor + ' por mês. ' +
-          'O seu cadastro é feito em até 48 horas e, a partir dele, você tem 7 dias para desistir: <strong>até ' + esc(j.ate) + '</strong>, com o valor pago estornado imediatamente. Enviamos o Pix também para o seu e-mail.';
+          'O seu cadastro é feito em até 48 horas úteis e, a partir dele, você tem 7 dias para desistir: <strong>até ' + esc(j.ate) + '</strong>, com o valor pago estornado imediatamente. Enviamos o Pix também para o seu e-mail.';
         $('payLink').href = j.link; $('payLink').textContent = 'Pagar ' + prim + ' com Pix'; $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola.';
         pb.hidden = false;
         try {   // o pedido agora é Pix: atualiza o mesmo cartão do CRM (22/12/2026)
