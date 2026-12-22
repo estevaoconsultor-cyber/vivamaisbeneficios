@@ -1483,6 +1483,12 @@ $('s2').addEventListener('submit', function(e){
           'O seu cadastro é feito em até 48 horas e, a partir dele, você tem 7 dias para desistir: <strong>até ' + esc(j.ate) + '</strong>, com o valor pago estornado imediatamente. Enviamos o Pix também para o seu e-mail.';
         $('payLink').href = j.link; $('payLink').textContent = 'Pagar ' + prim + ' com Pix'; $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola.';
         pb.hidden = false;
+        try {   // o pedido agora é Pix: atualiza o mesmo cartão do CRM (22/12/2026)
+          fetch('https://kdvydcfpgbqwzpeqbpvb.supabase.co/functions/v1/viva-carrinho', {
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true, credentials: 'omit', mode: 'cors',
+            body: JSON.stringify({ cart_id: 'pix' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12), etapa: 'enviado', tipo: 'pf', protocolo: P, link_pagamento: j.link, forma_pagamento: 'PIX' })
+          }).catch(function(){});
+        } catch(eCrm) {}
         w.href = '?teste=7'; w.target = '_self'; w.removeAttribute('rel'); w.textContent = 'Prefiro tentar o teste grátis com cartão'; w.style.display = '';
         return;
       }
@@ -1568,6 +1574,7 @@ $('s2').addEventListener('submit', function(e){
       if (!foneOk(o.telefone)) delete o.telefone;
       ['nome', 'contato', 'cidade', 'uf'].forEach(function(k){ if (!o[k]) delete o[k]; });
       if (v('pgto')) o.forma_pagamento = v('pgto');
+      if (typeof testeOn === 'function' && testeOn()) o.teste_gratis = '1';   // quem volta pelo WhatsApp reabre no teste grátis (22/12/2026)
       if (etapa !== 'enviado') o.motivo = motivo || 'Não clicou em Concluir contratação';
       try {
         if (typeof totais === 'function' && S && S.grupos && S.grupos.length) {
@@ -1708,9 +1715,10 @@ $('s2').addEventListener('submit', function(e){
 <script>
 /* =====================================================================
    Retomada do carrinho (21/12/2026)
-   O botão "Concluir pagamento" do WhatsApp abre /comprar/?retomar=<código do carrinho da pessoa>.
-   - já tem cobrança: abre o Pix/cartão dela (Asaas), sem criar outra venda
-   - ainda está no carrinho: segue no MESMO cartão do CRM, com os dados já preenchidos
+   O botão do WhatsApp abre /comprar/?retomar=<código enviado só para o celular da pessoa>.
+   - já tem cobrança em aberto: abre o Pix (ou a página do cartão do teste grátis) dela, sem criar outra venda
+   - ainda está no carrinho, ou a página do cartão venceu: segue no MESMO cartão do CRM, com os dados já preenchidos
+   - estava no teste grátis: reabre no teste grátis (?teste=7), sem perder a oferta (22/12/2026)
    - já é cliente, ou contratação enviada sem link: só avisa
    Sem código, ou código desconhecido: o fluxo de sempre, sem mudança.
    ===================================================================== */
@@ -1718,9 +1726,9 @@ $('s2').addEventListener('submit', function(e){
   try {
     var m = location.search.match(/[?&]retomar=([A-Za-z0-9_-]{12,48})(&|$)/);
     if (!m) return;
-    var cod = m[1];
+    var cod = m[1], q = '';
     try {   // tira o código do endereço (não fica no histórico nem em link copiado)
-      var q = location.search.replace(/^\?/, '').split('&').filter(function(p){ return p && p.indexOf('retomar=') !== 0; }).join('&');
+      q = location.search.replace(/^\?/, '').split('&').filter(function(p){ return p && p.indexOf('retomar=') !== 0; }).join('&');
       history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
     } catch (e) {}
     var el = document.getElementById('avisoTeste');
@@ -1743,13 +1751,19 @@ $('s2').addEventListener('submit', function(e){
         clearTimeout(tempo);
         if (!j || !j.ok) return;
         if (j.acao === 'pagar' && typeof j.link === 'string' && /^https:\/\/([a-z0-9-]+\.)*asaas\.com\/[A-Za-z0-9\/_?=.-]{1,200}$/i.test(j.link)) {
-          aviso('Abrindo o seu pagamento…');
+          aviso(j.teste && j.cartao ? 'Abrindo a página do cartão para começar o seu teste grátis. Nada é cobrado hoje…' : 'Abrindo o seu pagamento…');
           location.replace(j.link);
           return;
         }
+        if (j.acao === 'concluido' && j.teste) { aviso('O seu teste grátis do Viva+ já começou: nada é cobrado até o fim do teste. Qualquer dúvida, fale com a gente pelo WhatsApp.'); return; }
         if (j.acao === 'concluido') { aviso('O seu Viva+ já está contratado e o pagamento foi confirmado. Qualquer dúvida, fale com a gente pelo WhatsApp.'); return; }
         if (j.acao === 'aguardando') { aviso('Já recebemos a sua contratação. Em instantes a nossa equipe envia o link de pagamento pelo WhatsApp.'); return; }
         if (j.acao !== 'continuar') return;
+        // começou pelo teste grátis: a página precisa estar no modo do teste (7 dias grátis no cartão, ou Pix com 50% na 1ª parcela)
+        if (j.teste && !TESTE) {
+          location.replace(location.pathname + '?' + ['teste=7', 'retomar=' + cod].concat(q.split('&').filter(function(p){ return p && !/^(teste|tipo)=/.test(p); })).join('&'));
+          return;
+        }
         // mesmo cartão do CRM: o acompanhamento do carrinho passa a usar este código
         try { localStorage.setItem('vb_carrinho', JSON.stringify({ id: cod, t: Date.now() })); } catch (e) {}
         if (!S.tipo) escolherTipo(j.tipo === 'pj' ? 'pj' : 'pf');
@@ -1764,13 +1778,15 @@ $('s2').addEventListener('submit', function(e){
             setTimeout(function(){
               var pg = document.getElementById('pgto');
               if (!pg || pg.value) return;
-              for (var i = 0; i < pg.options.length; i++) { if (pg.options[i].value === fp) { pg.value = fp; return; } }
+              for (var i = 0; i < pg.options.length; i++) { if (pg.options[i].value === fp) { pg.value = fp; if (TESTE) aplicarTeste(); return; } }
             }, 0);
           };
           ['go1', 'go1b'].forEach(function(id){ var b = document.getElementById(id); if (b) b.addEventListener('click', poe); });
         }
         var nome = primeiroNome(S.tipo === 'pj' ? j.contato : j.nome);
-        aviso((nome ? 'Olá, ' + nome + '! ' : '') + 'Continuamos de onde você parou: os seus dados já estão preenchidos. Confira quem vai usar o plano e toque em Prosseguir para concluir o pagamento.');
+        // no cartão nada é cobrado na hora: só quem escolheu Pix ou boleto lê "concluir o pagamento"
+        var fim = j.cartao ? (testeOn() ? 'começar o seu teste grátis. Nada é cobrado hoje.' : 'concluir a contratação.') : fp ? 'concluir o pagamento.' : 'concluir a contratação.';
+        aviso((nome ? 'Olá, ' + nome + '! ' : '') + 'Continuamos de onde você parou' + (j.nome || j.email ? ': os seus dados já estão preenchidos' : '') + '. Confira quem vai usar o plano e toque em Prosseguir para ' + fim);
       })
       .catch(function(){ clearTimeout(tempo); });
   } catch (e) {}
