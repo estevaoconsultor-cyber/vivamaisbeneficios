@@ -727,7 +727,7 @@ var S = { tipo: null, grupos: [] };   // grupo = titular/colaborador { odonto, d
 /* =====================================================================
    TESTE GRÁTIS — campanha de 22/12/2026: vale para toda pessoa física que escolher cartão, venha do site, da Laura ou dos anúncios.
    Crédito: 7 dias grátis (cartão de crédito cadastrado agora; a 1ª cobrança só no fim do teste, depois todo mês no mesmo cartão).
-   Pix: cobrado na hora, com 50% de desconto na 1ª parcela, venha de onde vier (Estevão, 22/12/2026); depois, valor cheio. Quem desiste no prazo recebe o valor pago de volta.
+   Pix: cobrado na hora, com 50% de desconto na 1ª parcela, venha de onde vier e uma vez por CPF (Estevão, 22/12/2026); depois, valor cheio. Quem desiste no prazo recebe o valor pago de volta.
    Quem volta da página do cartão sem cadastrar recebe na hora um Pix (também com 50% na 1ª parcela) para ativar.
    Empresa (CNPJ) continua no fluxo de sempre.
    ===================================================================== */
@@ -740,7 +740,8 @@ var PG_TESTE = [
 function primeiraPix(v){ var c = Math.round(Number(v) * 100); return Math.round(c * (100 - TESTE_PIX_DESCONTO) / 100) / 100; }   // mesma conta do servidor (centavo ímpar arredonda para cima)
 var HINT_DESIST = '';
 function testeOn(){ return S.tipo === 'pf'; }
-function pixCheio(){ return false; }   // true = Pix sem o desconto da 1ª parcela (contratação comum). Desde 22/12/2026 o desconto vale para toda pessoa física no Pix
+var PIX_USADO = '';   // CPF que o servidor avisou já ter usado o desconto do Pix (vale uma vez por CPF — Estevão, 22/12/2026)
+function pixCheio(){ return !!PIX_USADO && $('cpf').value.replace(/\D/g, '') === PIX_USADO; }   // true = Pix sem o desconto da 1ª parcela (contratação comum)
 function hojeBR(){   // hoje em Brasília (aaaa-mm-dd), mesmo com o aparelho em outro fuso
   try {
     var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -788,6 +789,7 @@ function aplicarTeste(){   // chamada por render(); liga/desliga o modo do teste
   }).join('');
   atualizarTeste();
 }
+$('cpf').addEventListener('input', function(){ if(PIX_USADO && testeOn()){ $('sendErr').classList.remove('on'); aplicarTeste(); } });   // trocou o CPF: a oferta volta a ser conferida
 $('pgOpts').addEventListener('change', function(e){
   var r = e.target; if(!r || r.name !== 'pgtoT') return;
   var sel = $('pgto'); sel.value = r.value;
@@ -1447,6 +1449,11 @@ $('s2').addEventListener('submit', function(e){
           finish(true);
           if(data.teste){ try { finishTeste(data, j); } catch(err){ console.error(err); } }   // um erro de tela não pode virar "falha no envio" depois que o pedido já foi aceito
         }
+        else if(j && j.codigo === 'pix_usado' && data.teste && data.teste.modo === 'pix'){   // já usou o desconto do Pix: mostra o valor normal e espera a pessoa confirmar
+          PIX_USADO = data.titular.cpf.replace(/\D/g, '');
+          fail('Este CPF já usou o desconto de ' + TESTE_PIX_DESCONTO + '% do Pix, que vale uma vez por CPF. Para contratar agora com Pix, a 1ª mensalidade é de ' + money(data.plano.valorMensal) + '. Se concordar, toque em "Concluir e pagar". Nada foi cobrado.');
+          aplicarTeste();
+        }
         else fail(j && j.erro);
       }).catch(function(){ fail(); });
   } else {
@@ -1482,7 +1489,7 @@ $('s2').addEventListener('submit', function(e){
       if(j && j.ok && j.estado === 'Pague agora · Pix' && j.link){
         var nome = j.nome ? ', ' + esc(j.nome) : '', valor = money(j.valor), prim = money(j.primeira || primeiraPix(j.valor));
         tick.textContent = '!'; h2.innerHTML = 'Falta só o Pix' + '<span id="wName">' + nome + '</span>'; badgeTxt('Aguardando o Pix'); $('topTitle').textContent = 'Falta só o Pix'; $('topSub').textContent = 'Pague para ativar o plano';
-        msg.innerHTML = (motivo === 'expirou' ? 'O link do cartão venceu. ' : 'O cartão não foi cadastrado. ') + 'Para ativar o plano sem cartão, <strong>pague ' + prim + ' agora com Pix</strong>: é a 1ª parcela, com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, em vez de ' + valor + '; depois, ' + valor + ' por mês. ' +
+        msg.innerHTML = (motivo === 'expirou' ? 'O link do cartão venceu. ' : 'O cartão não foi cadastrado. ') + 'Para ativar o plano sem cartão, <strong>pague ' + prim + ' agora com Pix</strong>: é a 1ª parcela' + (prim === valor ? ' (o desconto do Pix vale uma vez por CPF e já foi usado)' : ', com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, em vez de ' + valor) + '; depois, ' + valor + ' por mês. ' +
           'O seu cadastro é feito em até 48 horas e, a partir dele, você tem 7 dias para desistir: <strong>até ' + esc(j.ate) + '</strong>, com o valor pago estornado imediatamente. Enviamos o Pix também para o seu e-mail.';
         $('payLink').href = j.link; $('payLink').textContent = 'Pagar ' + prim + ' com Pix'; $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola.';
         pb.hidden = false;
