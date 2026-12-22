@@ -207,6 +207,11 @@ form.hide{display:none}
 }
 .done .badge #proto{white-space:nowrap}
 .done .badge i{width:8px; height:8px; border-radius:50%; background:#F2A900; display:inline-block}
+.done .prev{max-width:400px; margin:0 auto 20px; padding:14px 18px; border-radius:12px; background:#EEF8E8; border:1.5px solid #CBE6BA; color:var(--navy)}
+.done .prev[hidden]{display:none}
+.done .prev span{display:block; font-size:.9rem; text-wrap:balance}
+.done .prev b{display:block; font-family:'Poppins',sans-serif; font-size:1.22rem; line-height:1.35; color:#2F6B12}
+.done .prev small{display:block; margin-top:4px; font-size:.78rem; line-height:1.4; color:var(--cinza); text-wrap:balance}
 .wel{list-style:none; padding:0; margin:6px 0 22px; text-align:left; counter-reset:w}
 .wel li{
   position:relative; padding:15px 16px 15px 58px; border:1.5px solid var(--linha); border-radius:12px;
@@ -219,6 +224,7 @@ form.hide{display:none}
 }
 .wel strong{display:block; font-family:'Poppins',sans-serif; font-size:.95rem; margin-bottom:3px}
 .wel p{margin:0; color:var(--cinza); font-size:.87rem; max-width:none}
+.wel p a{color:var(--azul)}
 .wel .links{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
 .wel .links a{
   display:inline-block; padding:8px 14px; border-radius:9px; border:1.5px solid var(--azul);
@@ -642,6 +648,7 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
   <div class="tick">✓</div>
   <h2>Boas-vindas à Viva+ Benefícios<span id="wName"></span>!</h2>
   <div class="badge"><i></i> Contrato em análise · Protocolo <span id="proto">—</span></div>
+  <div class="prev" id="prevBox" hidden><span id="prevQuando"></span><b id="prevDia"></b><small id="prevNota"></small></div>
   <p id="doneMsg"></p>
 
   <div class="pay" id="payBox" hidden>
@@ -652,8 +659,8 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
   <h3>Enquanto isso, veja como vai funcionar</h3>
   <ol class="wel">
     <li>
-      <strong>Faça o primeiro acesso após a liberação</strong>
-      <p id="welAcesso">Use o CPF e o e-mail informados nesta ficha. O login só funciona depois que você receber a confirmação de ativação.</p>
+      <strong>Crie a sua senha no portal</strong>
+      <p id="welAcesso">O portal já funciona: abra o <a href="../painel/">portal Viva+</a>, toque em "Crie sua senha" e entre com o seu CPF. O uso do plano começa no dia da ativação.</p>
     </li>
     <li>
       <strong>Guarde o contato do SAC</strong>
@@ -750,12 +757,34 @@ function hojeBR(){   // hoje em Brasília (aaaa-mm-dd), mesmo com o aparelho em 
   var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 }
 function somaDias(iso, n){ var p = iso.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
-// 48 horas úteis de cadastro: pula sábado, domingo e feriado nacional (mesma conta do servidor)
-var FERIADOS = ['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25','2027-03-26','2028-04-14','2029-03-30','2030-04-19'];
-function diaUtil(iso){ var w = new Date(iso + 'T12:00:00Z').getUTCDay(); return w !== 0 && w !== 6 && FERIADOS.indexOf(iso.slice(5)) < 0 && FERIADOS.indexOf(iso) < 0; }
+// 48 horas úteis de cadastro: pula sábado, domingo e feriado nacional, em qualquer ano (mesma conta do servidor)
+var FERIADOS = ['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'];   // datas fixas (24/12 e 31/12 são dias úteis)
+function pascoa(ano){   // domingo de Páscoa: dele saem os feriados que mudam de data
+  var a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), x = h + l - 7 * m + 114;
+  return ano + '-' + ('0' + Math.floor(x / 31)).slice(-2) + '-' + ('0' + (x % 31 + 1)).slice(-2);
+}
+function feriado(iso){
+  if(FERIADOS.indexOf(iso.slice(5)) >= 0) return true;
+  var p = pascoa(+iso.slice(0, 4));
+  return iso === somaDias(p, -48) || iso === somaDias(p, -47) || iso === somaDias(p, -2) || iso === somaDias(p, 60);   // Carnaval (segunda e terça), Sexta-feira Santa e Corpus Christi
+}
+function diaUtil(iso){ var w = new Date(iso + 'T12:00:00Z').getUTCDay(); return w !== 0 && w !== 6 && !feriado(iso); }
 function somaUteis(iso, n){ while(n > 0){ iso = somaDias(iso, 1); if(diaUtil(iso)) n--; } return iso; }
 function fimTesteISO(){ return somaDias(somaUteis(hojeBR(), TESTE_CADASTRO_DIAS), TESTE_DIAS); }   // muda a cada contratação: hoje + 48 h úteis de cadastro + 7 dias
 function dataISOparaBR(iso){ return iso.split('-').reverse().join('/'); }
+// previsão de ativação de quem paga hoje: 2 dias úteis; no boleto, o banco leva antes até 3 dias úteis para confirmar. O servidor manda a mesma data (j.previsao)
+var SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+function previsaoAtivacao(forma){
+  var iso = somaUteis(hojeBR(), TESTE_CADASTRO_DIAS + (forma === 'Boleto' ? 3 : 0));
+  return SEMANA[new Date(iso + 'T12:00:00Z').getUTCDay()] + ', ' + iso.slice(8) + '/' + iso.slice(5, 7);   // "quinta-feira, 24/12"
+}
+function mostrarPrevisao(dia, forma, cartaoDoTeste){   // quadro com o dia, na tela final
+  $('prevQuando').textContent = (cartaoDoTeste ? 'Cadastrando o cartão hoje' : forma === 'Boleto' ? 'Pagando o boleto hoje' : 'Pagando hoje') + ', o plano é ativado até';
+  $('prevDia').textContent = dia;
+  $('prevNota').textContent = forma === 'Boleto' ? 'O banco leva até 3 dias úteis para confirmar o boleto; a ativação, mais 2 dias úteis. Fim de semana e feriado não contam.' : 'São 2 dias úteis. Fim de semana e feriado não contam.';
+  $('prevBox').hidden = false;
+}
 function modoTeste(){ var v = $('pgto').value, i; for(i = 0; i < PG_TESTE.length; i++){ if(PG_TESTE[i].v === v) return PG_TESTE[i].modo; } return ''; }
 function textoOpcao(modo, total, primeira, fimBR){
   var curta = fimBR.slice(0, 5);
@@ -814,6 +843,7 @@ function finishTeste(data, j){
     $('done').classList.add('cartao');
     document.querySelector('#done .tick').textContent = (t.falha || pb.hidden) ? '!' : '→';   // ainda falta o cartão: não é um "tudo certo"
     if(t.falha || pb.hidden){
+      $('prevBox').hidden = true;
       titulo('Recebemos o seu pedido');
       $('topTitle').textContent = 'Recebemos o seu pedido'; $('topSub').textContent = 'Nossa equipe vai concluir com você';
       badgeTxt('Pedido recebido');
@@ -825,7 +855,7 @@ function finishTeste(data, j){
     $('topTitle').textContent = 'Falta só o cartão'; $('topSub').textContent = 'Cadastre o cartão para começar o teste grátis';
     badgeTxt('Aguardando o cartão');
     m.innerHTML = 'Para começar o seu teste grátis, cadastre o cartão de crédito na página segura do Asaas. <strong>Nada é cobrado hoje.</strong> ' +
-      'O seu cadastro é feito em até 48 horas úteis e os 7 dias de teste contam a partir dele: o teste vai até <strong>' + fimBR + '</strong>. ' +
+      'Os 7 dias de teste contam a partir da previsão de ativação: o teste vai até <strong>' + fimBR + '</strong>. ' +
       'Nessa data será cobrada a 1ª mensalidade, de <strong>' + total + '</strong>, no cartão cadastrado e, depois, todo mês. ' +
       'Enviamos o contrato e o link do cartão para <strong>' + esc(email) + '</strong>. O link vale por 24 horas.';
     pl.textContent = 'Cadastrar o cartão e começar o teste'; pl.target = '_self'; pl.removeAttribute('rel');
@@ -836,14 +866,14 @@ function finishTeste(data, j){
   }
   // Pix: início imediato, com 50% de desconto na 1ª parcela
   if(t.falha || pb.hidden){   // o Asaas não gerou o Pix: a equipe foi avisada
-    $('done').classList.add('cartao'); document.querySelector('#done .tick').textContent = '!';
+    $('done').classList.add('cartao'); document.querySelector('#done .tick').textContent = '!'; $('prevBox').hidden = true;
     titulo('Recebemos o seu pedido'); $('topTitle').textContent = 'Recebemos o seu pedido'; $('topSub').textContent = 'Nossa equipe vai concluir com você';
     badgeTxt('Pedido recebido');
     m.innerHTML = 'Não conseguimos gerar o Pix agora. A nossa equipe já foi avisada e vai falar com você pelo WhatsApp ou por e-mail para concluir. Se preferir, chame o nosso atendimento.';
     if(CONFIG.sacWhatsapp){ var w2 = $('waLink'); w2.href = 'https://wa.me/' + CONFIG.sacWhatsapp; w2.textContent = 'Falar com o atendimento'; w2.style.display = ''; }
     return;
   }
-  m.innerHTML = m.innerHTML.replace('O prazo é de até 48 horas úteis.', 'O cadastro é feito em até 48 horas úteis.') +
+  m.innerHTML = m.innerHTML +
     ' A 1ª parcela, com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, é de <strong>' + primeira + '</strong>, em vez de ' + total + '; nos meses seguintes, ' + total + ' por mês. Você pode desistir até <strong>' + fimBR + '</strong>, com o valor pago estornado imediatamente.';
   pl.textContent = 'Pagar ' + primeira + ' com Pix';
   $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola. O link também foi enviado para o seu e-mail.';
@@ -1412,7 +1442,7 @@ $('s2').addEventListener('submit', function(e){
   function setWa(){ $('waLink').href = 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(toText(data)); }
   setWa();
 
-  function finish(saved){
+  function finish(saved, j){
     pararEspera();
     var nome = pf ? data.titular.nome : data.rh.nome || data.representante.nome;
     var email = pf ? data.titular.email : data.empresa.email;
@@ -1423,14 +1453,16 @@ $('s2').addEventListener('submit', function(e){
     if(saved){
       m.innerHTML = 'Recebemos ' + (pf ? 'sua ficha' : 'os dados da empresa e dos beneficiários') + '. Enviamos para <strong>' + esc(email) + '</strong> um e-mail de boas-vindas com ' +
         (pf ? 'o <strong>seu contrato em PDF</strong>' : 'o <strong>contrato da empresa</strong> e a <strong>ficha de beneficiários</strong> em PDF') +
-        '. Nossa equipe está conferindo tudo e, assim que o acesso estiver liberado, você receberá um <strong>e-mail</strong> e uma mensagem no <strong>WhatsApp</strong>. O prazo é de até 48 horas úteis.';
+        '. Nossa equipe está conferindo tudo. No dia em que o plano ficar ativo, você recebe um <strong>e-mail</strong>' + (pf ? ' e uma mensagem no <strong>WhatsApp</strong>' : ', e cada colaborador com celular cadastrado, uma mensagem no <strong>WhatsApp</strong>,') + ' com o passo a passo para usar.';
+      if($('payBox').hidden) m.innerHTML += ' A ativação leva até 48 horas úteis depois do pagamento.';   // sem link de pagamento na tela: ainda não dá para prometer um dia
+      else mostrarPrevisao(j && j.previsao || previsaoAtivacao(data.plano.pagamento), data.plano.pagamento, data.teste && data.teste.modo === 'credito');
       $('waLink').style.display = 'none';
     } else {
       m.textContent = 'Só falta confirmar: toque no botão abaixo para enviar os dados pelo WhatsApp. Assim que recebermos, ativamos o plano em até 48 horas úteis.';
     }
-    $('welAcesso').textContent = pf
-      ? 'Use o CPF e o e-mail informados nesta ficha. O login só funciona depois que você receber a confirmação de ativação.'
-      : 'O RH acessa o painel da empresa com o CNPJ, e cada colaborador entra no portal com o próprio CPF depois da ativação.';
+    $('welAcesso').innerHTML = 'O portal já funciona: abra o <a href="../painel/">portal Viva+</a> e toque em "Crie sua senha". ' + (pf
+      ? 'Entre com o seu CPF.'
+      : 'O RH entra com o CNPJ da empresa, e cada colaborador, com o próprio CPF.') + ' O uso do plano começa no dia da ativação.';
     mostrar(3);
   }
   function fail(msg){
@@ -1450,7 +1482,7 @@ $('s2').addEventListener('submit', function(e){
           if(j.protocolo){ data.protocolo = j.protocolo; setWa(); }
           if(j.linkPagamento && /^https:\/\/([a-z0-9-]+\.)*asaas\.com\//i.test(j.linkPagamento)){ $('payLink').href = j.linkPagamento; $('payBox').hidden = false; }
           try{ if(window.fbq) fbq('track','CompleteRegistration'); }catch(e){}
-          finish(true);
+          finish(true, j);
           if(data.teste){ try { finishTeste(data, j); } catch(err){ console.error(err); } }   // um erro de tela não pode virar "falha no envio" depois que o pedido já foi aceito
         }
         else if(j && j.codigo === 'pix_usado' && data.teste && data.teste.modo === 'pix'){   // já usou o desconto do Pix: mostra o valor normal e espera a pessoa confirmar
@@ -1494,7 +1526,8 @@ $('s2').addEventListener('submit', function(e){
         var nome = j.nome ? ', ' + esc(j.nome) : '', valor = money(j.valor), prim = money(j.primeira || primeiraPix(j.valor));
         tick.textContent = '!'; h2.innerHTML = 'Falta só o Pix' + '<span id="wName">' + nome + '</span>'; badgeTxt('Aguardando o Pix'); $('topTitle').textContent = 'Falta só o Pix'; $('topSub').textContent = 'Pague para ativar o plano';
         msg.innerHTML = (motivo === 'expirou' ? 'O link do cartão venceu. ' : 'O cartão não foi cadastrado. ') + 'Para ativar o plano sem cartão, <strong>pague ' + prim + ' agora com Pix</strong>: é a 1ª parcela' + (prim === valor ? ' (o desconto do Pix vale uma vez por CPF e já foi usado)' : ', com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, em vez de ' + valor) + '; depois, ' + valor + ' por mês. ' +
-          'O seu cadastro é feito em até 48 horas úteis e, a partir dele, você tem 7 dias para desistir: <strong>até ' + esc(j.ate) + '</strong>, com o valor pago estornado imediatamente. Enviamos o Pix também para o seu e-mail.';
+          'A partir da previsão de ativação, você tem 7 dias para desistir: <strong>até ' + esc(j.ate) + '</strong>, com o valor pago estornado imediatamente. Enviamos o Pix também para o seu e-mail.';
+        mostrarPrevisao(j.previsao || previsaoAtivacao('PIX'), 'PIX', false);
         $('payLink').href = j.link; $('payLink').textContent = 'Pagar ' + prim + ' com Pix'; $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola.';
         pb.hidden = false;
         try {   // o pedido agora é Pix: atualiza o mesmo cartão do CRM (22/12/2026)

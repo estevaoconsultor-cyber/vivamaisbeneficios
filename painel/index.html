@@ -97,6 +97,10 @@ label.c input{width:18px;height:18px}
 .cardz .n{font-family:'Poppins',sans-serif;font-size:19px;font-weight:600;text-transform:uppercase}
 .cardz .meta{display:flex;gap:24px;flex-wrap:wrap;font-size:12.5px}.cardz .meta div div:first-child{opacity:.8}.cardz .meta div div+div{font-weight:600}
 .cardz .on{position:absolute;top:22px;right:24px;padding:4px 10px;border-radius:999px;background:#fff;color:#2F6B12;font-size:12px;font-weight:700}
+.cardz.esp{aspect-ratio:auto;gap:18px}
+.cardz .st{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:12px;font-size:14px;font-weight:500;line-height:1.4}
+.cardz .st span{text-wrap:balance}
+.cardz .st b{padding:4px 10px;border-radius:999px;background:#FFE9B8;color:#7A4B00;font-size:12px;font-weight:700}
 .atalhos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .atalhos a,.atalhos button{min-height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:12px;font-weight:600;font-size:14px;text-decoration:none;border:0;cursor:pointer;text-align:left}
 .dl{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #F1F5F9;font-size:14px}.dl span:first-child{color:var(--cinza)}.dl span+span{font-weight:500;text-align:right;word-break:break-word}
@@ -750,10 +754,14 @@ function codigoHap(hap){
   });
   return el('div', null, el('div', null, 'Carteirinha Hapvida'), el('div', null, cod, btn));
 }
-function cardCarteirinha(nome, plano, cpf, hap, desde){
-  return el('section', { class: 'cardz', style: 'flex:1 1 300px' },
-    el('span', { class: 'on' }, 'ATIVO'),
-    el('div', null, el('div', { class: 't' }, 'Viva+ Benefícios'), el('div', { class: 's' }, plano)),
+// Situação do plano na carteirinha (22/12/2026): "ATIVO" só depois do cadastro na Hapvida; antes, "EM ATIVAÇÃO" ou "AGUARDANDO PAGAMENTO", com o dia previsto (vem do servidor)
+function estaAtivo(atv){ return !atv || !atv.estado || atv.estado === 'ativo'; }
+function seloAtivo(atv){ return estaAtivo(atv) ? el('span', { class: 'on' }, 'ATIVO') : null; }
+function emEspera(atv){ return estaAtivo(atv) ? null : el('div', { class: 'st' }, el('b', null, atv.rotulo || 'EM ATIVAÇÃO'), atv.texto ? el('span', null, atv.texto) : null); }
+function cardCarteirinha(nome, plano, cpf, hap, desde, atv){
+  return el('section', { class: estaAtivo(atv) ? 'cardz' : 'cardz esp', style: 'flex:1 1 300px' },
+    seloAtivo(atv),
+    el('div', null, el('div', { class: 't' }, 'Viva+ Benefícios'), el('div', { class: 's' }, plano), emEspera(atv)),
     el('div', { style: 'display:flex;flex-direction:column;gap:10px' }, el('div', { class: 'n' }, nome),
       el('div', { class: 'meta' },
         el('div', null, el('div', null, 'CPF'), el('div', null, cpf)),
@@ -779,9 +787,9 @@ function abaVisao(page, d){
   var proxima = (d.pagamentos || []).filter(function(p){ return p.aberto; }).slice(-1)[0];
   var pagar = proxima && seguro(proxima.pagar);
   page.appendChild(el('div', { class: 'flex' },
-    el('section', { class: 'cardz', 'aria-label': 'Carteirinha digital' },
-      el('span', { class: 'on' }, 'ATIVO'),
-      el('div', null, el('div', { class: 't' }, 'Viva+ Benefícios'), el('div', { class: 's' }, k.plano)),
+    el('section', { class: estaAtivo(k.ativacao) ? 'cardz' : 'cardz esp', 'aria-label': 'Carteirinha digital' },
+      seloAtivo(k.ativacao),
+      el('div', null, el('div', { class: 't' }, 'Viva+ Benefícios'), el('div', { class: 's' }, k.plano), emEspera(k.ativacao)),
       el('div', { style: 'display:flex;flex-direction:column;gap:10px' }, el('div', { class: 'n' }, k.nome),
         el('div', { class: 'meta' }, el('div', null, el('div', null, 'CPF'), el('div', null, k.cpf)), codigoHap(k.hapvida), el('div', null, el('div', null, 'Desde'), el('div', null, k.desde))))),
     el('section', { class: 'card', style: 'flex:1 1 300px' }, el('h2', null, 'Atalhos'),
@@ -835,9 +843,9 @@ function abaPlano(page, d){
 }
 function abaCarteirinhas(page, d){
   var k = d.carteirinha;
-  var cards = [cardCarteirinha(k.nome, k.plano, k.cpf, k.hapvida, k.desde)];
+  var cards = [cardCarteirinha(k.nome, k.plano, k.cpf, k.hapvida, k.desde, k.ativacao)];
   (d.dependentes || []).forEach(function(x){
-    cards.push(cardCarteirinha(x.nome, 'Dependente' + (x.parentesco ? ' · ' + x.parentesco : ''), x.cpf, x.hapvida, x.desde || k.desde));
+    cards.push(cardCarteirinha(x.nome, 'Dependente' + (x.parentesco ? ' · ' + x.parentesco : ''), x.cpf, x.hapvida, x.desde || k.desde, x.ativacao));
   });
   page.appendChild(el('div', { class: 'flex' }, cards));
   page.appendChild(el('p', { class: 'note' }, 'O código da carteirinha Hapvida +odonto aparece aqui assim que a Hapvida emite, em até 48 horas úteis depois da ativação. Apresente a carteirinha (digital ou impressa) junto com um documento com foto na rede credenciada.'));

@@ -220,6 +220,7 @@ form.hide{display:none}
 }
 .wel strong{display:block; font-family:'Poppins',sans-serif; font-size:.95rem; margin-bottom:3px}
 .wel p{margin:0; color:var(--cinza); font-size:.87rem; max-width:none}
+.wel p a{color:var(--azul)}
 .wel .links{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
 .wel .links a{
   display:inline-block; padding:8px 14px; border-radius:9px; border:1.5px solid var(--azul);
@@ -416,6 +417,11 @@ body.teste .teste-final{display:block}
 .tabela td{padding:9px 4px; border-bottom:1px solid var(--linha); vertical-align:top}
 .tabela td:first-child{color:var(--cinza); padding-right:12px; white-space:nowrap}
 .tabela td:last-child{font-weight:600; text-align:right}
+.done .prev{max-width:400px; margin:0 auto 20px; padding:14px 18px; border-radius:12px; background:#EEF8E8; border:1.5px solid #CBE6BA; color:var(--navy)}
+.done .prev[hidden]{display:none}
+.done .prev span{display:block; font-size:.9rem}
+.done .prev b{display:block; font-family:'Poppins',sans-serif; font-size:1.22rem; line-height:1.35; color:#2F6B12}
+.done .prev small{display:block; margin-top:4px; font-size:.78rem; line-height:1.4; color:var(--cinza); text-wrap:balance}
 .cancelar{margin:0 auto 22px; max-width:46ch; background:var(--claro); border:1.5px solid var(--linha); border-radius:12px; padding:14px 16px; text-align:left; font-size:.88rem; color:var(--navy)}
 .cancelar b{display:block; margin-bottom:4px; font-family:'Poppins',sans-serif}
 .cancelar a{color:var(--azul)}
@@ -444,7 +450,8 @@ body.teste .teste-final{display:block}
   <div class="tick">✓</div>
   <h2>Cartão cadastrado<span id="okNome"></span>!</h2>
   <div class="badge"><i></i> Teste grátis até <span id="okFim">—</span> · Protocolo <span id="proto">—</span></div>
-  <p><strong>Nada foi cobrado hoje.</strong> O seu cadastro é feito em até 48 horas úteis e os 7 dias de teste contam a partir dele: o teste vai até <strong id="okFim2">—</strong>.
+  <div class="prev" id="prevBox" hidden><span>O seu plano é ativado até</span><b id="prevDia"></b><small>São 2 dias úteis. No dia, você recebe um e-mail e uma mensagem no WhatsApp com o passo a passo para usar.</small></div>
+  <p><strong>Nada foi cobrado hoje.</strong> <span id="okPrazo">O seu cadastro é feito em até 48 horas úteis e os 7 dias de teste contam a partir dele</span>: o teste vai até <strong id="okFim2">—</strong>.
      Nessa data será cobrada a 1ª mensalidade, de <strong id="okValor">—</strong>, no cartão cadastrado e, depois, todo mês.</p>
 
   <div class="cancelar">
@@ -455,8 +462,8 @@ body.teste .teste-final{display:block}
   <h3>Enquanto isso, veja como vai funcionar</h3>
   <ol class="wel">
     <li>
-      <strong>Faça o primeiro acesso após a liberação</strong>
-      <p id="welAcesso">Use o CPF e o e-mail informados nesta ficha. O login só funciona depois que você receber a confirmação de ativação.</p>
+      <strong>Crie a sua senha no portal</strong>
+      <p id="welAcesso">O portal já funciona: abra o <a href="../../painel/">portal Viva+</a>, toque em "Crie sua senha" e entre com o seu CPF. O uso do plano começa no dia da ativação.</p>
     </li>
     <li>
       <strong>Guarde o contato do SAC</strong>
@@ -541,7 +548,6 @@ function setLink(id, href){ var a = $(id); if(!a) return; if(href){ a.href = hre
 setLink('lnkSacWa', CONFIG.sacWhatsapp ? 'https://wa.me/' + CONFIG.sacWhatsapp : '');
 setLink('lnkSacUrl', CONFIG.sacUrl); setLink('lnkSacMail', CONFIG.sacEmail ? 'mailto:' + CONFIG.sacEmail : '');
 if(!CONFIG.sacWhatsapp && !CONFIG.sacUrl && !CONFIG.sacEmail && $('sacLinks')) $('sacLinks').style.display = 'none';
-if($('welAcesso')) $('welAcesso').textContent = 'Use o CPF e o e-mail informados na contratação. O login só funciona depois que você receber a confirmação de ativação.';
 
 var q = new URLSearchParams(location.search), P = q.get('p') || '', C = q.get('c') || '';
 if(!/^VB\d{6}-[A-Z0-9]{3,6}$/.test(P) || !/^[0-9a-f]{20}$/.test(C)){
@@ -559,6 +565,8 @@ if(!/^VB\d{6}-[A-Z0-9]{3,6}$/.test(P) || !/^[0-9a-f]{20}$/.test(C)){
         if(j && j.ok){
           if(j.estado === 'Em teste'){
             $('okNome').textContent = j.nome ? ', ' + j.nome : ''; $('okFim').textContent = j.fim; $('okFim2').textContent = j.fim; $('okValor').textContent = reais(j.valor);
+            var f = String(j.fim || '').split('/'), ate = f.length === 3 ? new Date(Date.UTC(+f[2], f[1] - 1, +f[0] - 7, 26, 59)) : null;   // fim do dia previsto (o teste termina 7 dias depois dele)
+            if(j.previsao && ate && ate >= new Date()){ $('prevDia').textContent = j.previsao; $('prevBox').hidden = false; $('okPrazo').textContent = 'Os 7 dias de teste contam a partir da previsão de ativação'; }
             return mostrar('ok', 'Teste grátis garantido', 'Seu cartão foi cadastrado');
           }
           if(j.estado === 'Cobrança iniciada') return mostrar('cobrando', 'Assinatura ativa', '');
