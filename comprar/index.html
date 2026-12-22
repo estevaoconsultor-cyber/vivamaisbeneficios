@@ -374,7 +374,7 @@ form.hide{display:none}
 .ben .err{display:none}
 .ben .err.on{display:block}
 
-/* ---------- teste grátis (só aparece com ?teste=7, pessoa física) ---------- */
+/* ---------- teste grátis (pessoa física) ---------- */
 .pg-opts{display:none; gap:10px; margin-bottom:6px}
 body.teste .pg-opts{display:grid}
 body.teste #pgCell{position:relative}
@@ -725,11 +725,11 @@ function plural(n, s, p){ return n + ' ' + (n === 1 ? s : p); }
 var S = { tipo: null, grupos: [] };   // grupo = titular/colaborador { odonto, deps:[{parentesco, menor, odonto}] }
 
 /* =====================================================================
-   TESTE GRÁTIS — só roda com ?teste=7 no endereço (pessoa física).
+   TESTE GRÁTIS — campanha de 22/12/2026: vale para toda pessoa física que escolher cartão, venha do site, da Laura ou dos anúncios.
    Crédito: 7 dias grátis (cartão de crédito cadastrado agora; a 1ª cobrança só no fim do teste, depois todo mês no mesmo cartão).
-   Pix: início imediato, com 50% de desconto na 1ª parcela; depois a mensalidade cheia. Quem desiste no prazo recebe o valor pago de volta.
+   Pix: cobrado na hora. Com ?teste=7 no endereço, a 1ª parcela sai com 50% de desconto; sem ele, no valor cheio. Quem desiste no prazo recebe o valor pago de volta.
    Quem volta da página do cartão sem cadastrar recebe na hora um Pix (também com 50% na 1ª parcela) para ativar.
-   Sem ?teste=7 nada daqui roda e o fluxo de sempre continua igual.
+   Empresa (CNPJ) continua no fluxo de sempre.
    ===================================================================== */
 var TESTE = /[?&]teste=7(&|$)/.test(location.search);
 var TESTE_DIAS = 7, TESTE_CADASTRO_DIAS = 2, TESTE_PIX_DESCONTO = 50;   // 7 dias de teste, contados a partir do cadastro (feito em até 48 horas); Pix: 50% de desconto na 1ª parcela
@@ -739,7 +739,8 @@ var PG_TESTE = [
 ];
 function primeiraPix(v){ var c = Math.round(Number(v) * 100); return Math.round(c * (100 - TESTE_PIX_DESCONTO) / 100) / 100; }   // mesma conta do servidor (centavo ímpar arredonda para cima)
 var HINT_DESIST = '';
-function testeOn(){ return TESTE && S.tipo === 'pf'; }
+function testeOn(){ return S.tipo === 'pf'; }
+function pixCheio(){ return !TESTE; }   // Pix sem o desconto da 1ª parcela: segue como contratação comum
 function hojeBR(){   // hoje em Brasília (aaaa-mm-dd), mesmo com o aparelho em outro fuso
   try {
     var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -754,20 +755,23 @@ function modoTeste(){ var v = $('pgto').value, i; for(i = 0; i < PG_TESTE.length
 function textoOpcao(modo, total, primeira, fimBR){
   var curta = fimBR.slice(0, 5);
   if(modo === 'credito') return 'Cadastre o cartão de crédito agora. Nada é cobrado hoje; a cobrança vem no fim do teste, no mesmo cartão, e depois todo mês.';
+  if(pixCheio()) return 'Início imediato: o Pix é gerado na hora e você paga a 1ª mensalidade, de <b>' + total + '</b>. As próximas vencem todo dia ' + $('venc').value + '. Você tem 7 dias para desistir, com devolução integral.';
   return 'Início imediato: o Pix é gerado na hora e a 1ª parcela sai por <b>' + primeira + '</b>, em vez de ' + total + '. Depois, ' + total + ' por mês. Desistindo até ' + curta + ', o valor pago é estornado imediatamente.';
 }
 function textoFinal(modo, total, primeira, fimBR){
   if(modo === 'credito') return '<b>O seu teste grátis vai até ' + fimBR + '.</b> O cadastro é feito em até 48 horas e os 7 dias de teste contam a partir dele. ' +
     'Nessa data será cobrada a 1ª mensalidade, de <b>' + total + '</b>, no cartão de crédito cadastrado e, depois, todo mês. Cancelando antes, você não paga nada. Ao concluir, você autoriza essa cobrança recorrente.';
+  if(modo === 'pix' && pixCheio()) return '<b>Você paga ' + total + ' hoje</b>, com Pix: é a 1ª mensalidade (pré-pago), que vale até o próximo vencimento. As próximas vencem todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação.';
   if(modo === 'pix') return '<b>Você paga ' + primeira + ' hoje:</b> a 1ª parcela, com ' + TESTE_PIX_DESCONTO + '% de desconto, em vez de ' + total + '. Nos meses seguintes, a mensalidade é de <b>' + total + '</b>, com o Pix enviado por e-mail. ' +
     'O cadastro é feito em até 48 horas e, a partir dele, você tem 7 dias para desistir: <b>até ' + fimBR + '</b>, com o valor pago estornado imediatamente.';
-  return '<b>Escolha como começar.</b> Com o cartão de crédito, o teste grátis vai até <b>' + fimBR + '</b> (o cadastro é feito em até 48 horas e os 7 dias contam a partir dele). Com o Pix, você começa já e a 1ª parcela sai com ' + TESTE_PIX_DESCONTO + '% de desconto.';
+  return '<b>Escolha como começar.</b> Com o cartão de crédito, o teste grátis vai até <b>' + fimBR + '</b> (o cadastro é feito em até 48 horas e os 7 dias contam a partir dele). ' + (pixCheio() ? 'Com o Pix, a 1ª mensalidade é paga agora.' : 'Com o Pix, você começa já e a 1ª parcela sai com ' + TESTE_PIX_DESCONTO + '% de desconto.');
 }
 function atualizarTeste(){   // o que depende da forma escolhida
   var modo = modoTeste(), t = totais().total, total = money(t), primeira = money(primeiraPix(t)), fimBR = dataISOparaBR(fimTesteISO());
   $('testeFinal').innerHTML = textoFinal(modo, total, primeira, fimBR);
+  $('hintDesist').textContent = modo === 'pix' && pixCheio() ? HINT_DESIST : 'Você pode desistir em até 7 dias, contados a partir do cadastro, com devolução integral do que foi pago (art. 49 do Código de Defesa do Consumidor).';
   $('pgOpts').querySelectorAll('.pg-opt').forEach(function(l){ l.classList.toggle('on', l.querySelector('input').value === $('pgto').value); });
-  $('btn').textContent = modo === 'credito' ? 'Cadastrar o cartão e começar o teste grátis' : modo === 'pix' ? 'Concluir e pagar ' + primeira + ' com Pix' : 'Concluir contratação';
+  $('btn').textContent = modo === 'credito' ? 'Cadastrar o cartão e começar o teste grátis' : modo === 'pix' ? 'Concluir e pagar ' + (pixCheio() ? total : primeira) + ' com Pix' : 'Concluir contratação';
 }
 function aplicarTeste(){   // chamada por render(); liga/desliga o modo do teste conforme o tipo escolhido
   var on = testeOn(), hint = $('hintDesist'), sel = $('pgto');
@@ -775,12 +779,11 @@ function aplicarTeste(){   // chamada por render(); liga/desliga o modo do teste
   if(on){ sel.setAttribute('tabindex', '-1'); sel.setAttribute('aria-hidden', 'true'); } else { sel.removeAttribute('tabindex'); sel.removeAttribute('aria-hidden'); }   // o seletor fica escondido: quem navega pelo teclado usa os cartões
   if(!HINT_DESIST) HINT_DESIST = hint.textContent;
   if(!on){ hint.textContent = HINT_DESIST; $('pgOpts').innerHTML = ''; $('testeFinal').innerHTML = ''; return; }
-  hint.textContent = 'Você pode desistir em até 7 dias, contados a partir do cadastro, com devolução integral do que foi pago (art. 49 do Código de Defesa do Consumidor).';
   var total = money(totais().total), primeira = money(primeiraPix(totais().total)), fimBR = dataISOparaBR(fimTesteISO()), atual = $('pgto').value;
   $('pgOpts').innerHTML = PG_TESTE.map(function(o){
     var marcado = o.v === atual;
     return '<label class="pg-opt' + (marcado ? ' on' : '') + '"><input type="radio" name="pgtoT" value="' + esc(o.v) + '"' + (marcado ? ' checked' : '') + '>' +
-      '<span class="pg-top"><b>' + o.t + '</b><em class="pg-tag' + o.cls + '">' + o.tag + '</em></span>' +
+      '<span class="pg-top"><b>' + o.t + '</b><em class="pg-tag' + o.cls + '">' + (o.modo === 'pix' && pixCheio() ? 'Início imediato' : o.tag) + '</em></span>' +
       '<span class="pg-txt">' + textoOpcao(o.modo, total, primeira, fimBR) + '</span></label>';
   }).join('');
   atualizarTeste();
@@ -1213,7 +1216,7 @@ function montarTela2(){
     ? 'Autorizo o tratamento dos meus dados pessoais e dos dependentes informados, exclusivamente para cadastro e prestação dos serviços contratados, conforme a Lei nº 13.709/2018 (LGPD).'
     : 'A empresa declara que os dados dos colaboradores e dependentes informados foram coletados para a ativação dos benefícios e que possui base legal para compartilhá-los com a Viva+ Benefícios, conforme a Lei nº 13.709/2018 (LGPD).';
   $('btn').textContent = pf ? 'Concluir contratação' : 'Concluir contratação da empresa';
-  if(TESTE) aplicarTeste();
+  aplicarTeste();
 }
 
 function lerBen(b){
@@ -1388,7 +1391,7 @@ $('s2').addEventListener('submit', function(e){
 
   var sendErr = $('sendErr'); sendErr.classList.remove('on');
   var data = collect(); data.protocolo = gerarProtocolo(); data.origem = ORIGEM;
-  if(testeOn()) data.teste = { modo: modoTeste(), fimVisto: fimTesteISO() };   // forma escolhida e a data que o cliente viu na tela
+  if(testeOn() && !(modoTeste() === 'pix' && pixCheio())) data.teste = { modo: modoTeste(), fimVisto: fimTesteISO() };   // forma escolhida e a data que o cliente viu na tela
   var btn = $('btn'), txtBtn = btn.textContent;
   btn.disabled = true; btn.textContent = 'Enviando...';
   var wait = $('wait'), etapas = [
@@ -1574,7 +1577,7 @@ $('s2').addEventListener('submit', function(e){
       if (!foneOk(o.telefone)) delete o.telefone;
       ['nome', 'contato', 'cidade', 'uf'].forEach(function(k){ if (!o[k]) delete o[k]; });
       if (v('pgto')) o.forma_pagamento = v('pgto');
-      if (typeof testeOn === 'function' && testeOn()) o.teste_gratis = '1';   // quem volta pelo WhatsApp reabre no teste grátis (22/12/2026)
+      if (typeof testeOn === 'function' && testeOn() && (TESTE || modoTeste() === 'credito')) o.teste_gratis = '1';   // quem volta pelo WhatsApp reabre no teste grátis (22/12/2026)
       if (etapa !== 'enviado') o.motivo = motivo || 'Não clicou em Concluir contratação';
       try {
         if (typeof totais === 'function' && S && S.grupos && S.grupos.length) {
@@ -1778,7 +1781,7 @@ $('s2').addEventListener('submit', function(e){
             setTimeout(function(){
               var pg = document.getElementById('pgto');
               if (!pg || pg.value) return;
-              for (var i = 0; i < pg.options.length; i++) { if (pg.options[i].value === fp) { pg.value = fp; if (TESTE) aplicarTeste(); return; } }
+              for (var i = 0; i < pg.options.length; i++) { if (pg.options[i].value === fp) { pg.value = fp; if (testeOn()) aplicarTeste(); return; } }
             }, 0);
           };
           ['go1', 'go1b'].forEach(function(id){ var b = document.getElementById(id); if (b) b.addEventListener('click', poe); });
