@@ -810,7 +810,7 @@ function abaVisao(page, d){
       el('p', { class: 'note', style: 'margin-top:10px' }, 'Para alterar algum dado, fale com o SAC pelo WhatsApp (11) 92771-7802.')),
     el('section', { class: 'card', style: 'gap:12px' }, el('h2', null, 'Meu plano e dependentes'),
       el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' }, el('span', { class: 'tag' }, 'Telemedicina 24h'), pl.odonto ? el('span', { class: 'tag' }, 'Odonto') : null,
-        pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Bem-estar') : null, pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Kids') : null,
+        pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Bem-estar') : null, pl.odonto ? el('span', { class: 'tag' }, 'Kids') : null,
         pl.odonto && pl.titular !== false ? el('span', { class: 'tag' }, 'Assistência Funeral') : null, el('span', { class: 'tag' }, 'Clube de vantagens')),
       d.dependentes.length ? d.dependentes.map(function(x){
         return el('div', { class: 'dep' }, el('div', null, el('strong', { style: 'font-weight:600;font-size:14.5px' }, x.nome), el('small', null, x.parentesco + ' · CPF ' + x.cpf)),
@@ -1026,6 +1026,47 @@ function comoDevolve(forma){
   if(/Cart/i.test(forma)) return 'No cartão, o estorno é automático e aparece na fatura.';
   return 'No Pix, o valor volta automaticamente para a mesma conta que pagou.';
 }
+// Comprovante de cancelamento em PDF, montado no próprio aparelho com os dados que já estão na tela (26/12/2026)
+function pdfTexto(s){   // letras com acento no padrão das fontes do PDF (WinAnsi)
+  var o = '', i, c; s = String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...');
+  for(i = 0; i < s.length; i++){ c = s.charCodeAt(i); if(c > 255 || c < 32) continue; o += c === 40 || c === 41 || c === 92 ? '\\' + s[i] : c > 126 ? '\\' + ('00' + c.toString(8)).slice(-3) : s[i]; }
+  return o;
+}
+function pdfLinhas(s, max){ var l = [], a = ''; String(s).split(/\s+/).forEach(function(w){ if((a + ' ' + w).trim().length > max){ if(a) l.push(a); a = w; } else a = (a + ' ' + w).trim(); }); if(a) l.push(a); return l; }
+function comprovanteCancelamento(info){
+  var d = ATUAL || {}, dd = d.dados || {}, desist = info.estado === 'desistiu';
+  var linhas = [['Cliente', dd.nome || d.nome || ''], ['CPF', dd.cpf || ''], ['Empresa', dd.contratante || ''], ['Protocolo do contrato', info.protocolo || dd.protocolo || ''], ['Plano', '+Odonto Premium TM TP CE'],
+    ['Tipo do pedido', desist ? 'Desistência (art. 49 do CDC)' : 'Cancelamento a pedido do cliente'], ['Data do pedido', info.pedido || ''],
+    ['Último dia de uso', desist ? (info.fim || info.pedido || '') : (info.fim || '')], ['Reembolso', info.reembolso || ''],
+    ['Situação', info.estado === 'cancelamento_agendado' ? 'Cancelamento agendado' : 'Contrato encerrado']].filter(function(x){ return String(x[1]).trim(); });
+  var texto = desist ? 'O contrato foi cancelado por desistência dentro do prazo de 7 dias, junto com os dependentes e beneficiários. Não haverá novas cobranças.'
+    : info.estado === 'cancelamento_agendado' ? 'Os benefícios do titular e dos dependentes continuam ativos até ' + info.fim + ', inclusive. As mensalidades com vencimento até essa data continuam valendo; depois dela não há novas cobranças.'
+    : 'Os benefícios do titular e dos dependentes foram encerrados em ' + info.fim + '. Não haverá novas cobranças de mensalidades com vencimento depois dessa data.';
+  var agora = new Date(), c = '', y;
+  function t(x, yy, tam, fonte, cor, s){ c += 'BT /' + fonte + ' ' + tam + ' Tf ' + cor + ' rg ' + x + ' ' + yy + ' Td (' + pdfTexto(s) + ') Tj ET\n'; }
+  c += '0.043 0.388 0.808 rg 0 762 595 80 re f\n';
+  t(48, 806, 20, 'F2', '1 1 1', 'Viva+ Benefícios'); t(48, 784, 12, 'F1', '1 1 1', 'Comprovante de ' + (desist ? 'desistência' : 'cancelamento'));
+  y = 724;
+  linhas.forEach(function(l){
+    var destaque = l[0] === 'Último dia de uso', partes = pdfLinhas(l[1], 52);
+    if(destaque) c += '0.91 0.96 0.88 rg 40 ' + (y - 10) + ' 515 27 re f\n';
+    t(48, y, 11, 'F1', '0.28 0.33 0.41', l[0]);
+    partes.forEach(function(q, i){ t(220, y - i * 15, destaque ? 13 : 11, 'F2', '0.06 0.09 0.16', q); });
+    y -= 15 * partes.length + 14;
+  });
+  y -= 6; pdfLinhas(texto, 88).forEach(function(q){ t(48, y, 11, 'F1', '0.06 0.09 0.16', q); y -= 16; });
+  y -= 14; pdfLinhas('Dúvidas ou quer voltar? Atendimento Viva+ pelo WhatsApp (11) 92771-7802.', 88).forEach(function(q){ t(48, y, 11, 'F1', '0.06 0.09 0.16', q); y -= 16; });
+  t(48, 64, 9, 'F1', '0.28 0.33 0.41', 'Viva+ Benefícios é uma marca de Vitale Gestão de Saúde Corporativa Ltda, CNPJ 65.795.892/0001-00.');
+  t(48, 50, 9, 'F1', '0.28 0.33 0.41', 'Emitido no portal do cliente em ' + agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.');
+  var ob = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 4 0 R/F2 5 0 R>>>>/Contents 6 0 R>>',
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>', '<</Length ' + c.length + '>>\nstream\n' + c + 'endstream'];
+  var out = '%PDF-1.4\n', pos = [];
+  ob.forEach(function(x, i){ pos.push(out.length); out += (i + 1) + ' 0 obj\n' + x + '\nendobj\n'; });
+  var xr = out.length; out += 'xref\n0 ' + (ob.length + 1) + '\n0000000000 65535 f \n' + pos.map(function(n){ return ('0000000000' + n).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<</Size ' + (ob.length + 1) + '/Root 1 0 R>>\nstartxref\n' + xr + '\n%%EOF';
+  var url = URL.createObjectURL(new Blob([out], { type: 'application/pdf' }));
+  var a = el('a', { href: url, download: 'Comprovante de cancelamento Viva+.pdf' }); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
 function secCancelamento(info){
   var e = info.estado, m = msgBox(), area = el('div', { class: 'btns' }), titulo, texto, rotulo = '';
   var rolar = false;
@@ -1050,6 +1091,7 @@ function secCancelamento(info){
     titulo = 'Pedido em processamento'; texto = 'Recebemos o seu pedido e ele está sendo processado. Dúvidas: WhatsApp (11) 92771-7802.';
   }
   var box = el('section', { class: 'card canc', id: 'cancelar', 'aria-label': titulo }, el('h2', null, titulo), el('p', null, texto), m, area);
+  if(e === 'desistiu' || e === 'cancelamento_agendado' || e === 'cancelado') area.appendChild(el('button', { type: 'button', class: 'btn out', on: { click: function(){ comprovanteCancelamento(info); } } }, 'Baixar comprovante (PDF)'));
   if(seguro(info.linkReembolso)) area.appendChild(el('a', { class: 'btn', href: seguro(info.linkReembolso), target: '_blank', rel: 'noopener noreferrer' }, 'Informar conta para reembolso'));
   if(rotulo){
     var abrir = el('button', { type: 'button', class: 'btn redout', on: { click: function(){ confirmar(); } } }, rotulo);

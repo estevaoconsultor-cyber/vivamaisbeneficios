@@ -349,7 +349,30 @@ form.hide{display:none}
 .sticky .t{font-size:.82rem; color:var(--cinza); line-height:1.3}
 .sticky .t b{display:block; font-family:'Poppins',sans-serif; font-size:1.15rem; color:var(--navy)}
 .sticky .go{width:auto; margin:0; padding:12px 22px; font-size:.95rem}
-.hidden{display:none!important}
+.hidden,.passo-off{display:none!important}
+.passo-1o{margin-top:-64px!important}
+.passo-p{height:6px; border-radius:6px; background:var(--linha); overflow:hidden}
+.passo-p i{display:block; height:100%; width:0; border-radius:6px; background:var(--verde); transition:width .25s}
+.passo-t{margin:8px 0 0; font-size:.86rem; color:var(--cinza)}
+.passo-b{display:flex; gap:12px; margin-top:12px}
+.passo-b .go{margin:0; flex:1}
+.passo-v{padding:12px 20px; border:1.5px solid var(--linha); border-radius:11px; background:#fff; color:var(--navy); font-family:'Poppins',sans-serif; font-weight:600; font-size:.95rem; cursor:pointer}
+.end-ok{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 13px; border-radius:9px; background:var(--claro); border:1px solid var(--linha); font-size:.9rem}
+.end-ok button,.ben-ed{background:none; border:none; color:var(--azul); font-weight:600; font-family:inherit; font-size:.86rem; cursor:pointer; padding:4px}
+.rh-mesmo{display:flex; gap:9px; align-items:center; font-weight:400; cursor:pointer; margin:0}
+.rh-mesmo input{width:19px; height:19px; margin:0; accent-color:var(--verde)}
+.imp{border:1.5px solid rgba(11,99,206,.25); background:rgba(11,99,206,.05); border-radius:11px; padding:14px 16px; margin-bottom:16px; font-size:.9rem}
+.imp p{margin:5px 0 0; font-size:.85rem; color:var(--cinza)}
+.imp-b{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+.imp-b a,.imp-f{display:inline-block; margin:0; padding:10px 15px; border-radius:9px; border:1.5px solid var(--azul); font-family:'Poppins',sans-serif; font-weight:600; font-size:.85rem; cursor:pointer; text-decoration:none; color:var(--azul); background:#fff}
+.imp-f{background:var(--azul); color:#fff; position:relative; overflow:hidden}
+.imp-f input{position:absolute; inset:0; opacity:0; cursor:pointer}
+.imp-f:focus-within{outline:3px solid rgba(11,99,206,.35)}
+.imp .imp-r:empty{display:none}
+.imp .imp-r{color:var(--navy); font-weight:600}
+.imp .imp-r.ruim{color:var(--erro)}
+.ben.pronto .grid{display:none}
+.ben.pronto .ben-head{margin:0}
 .depbox{margin-top:14px; font-size:.86rem; color:var(--navy); background:#fff; border:1.5px dashed var(--linha); border-radius:10px; padding:11px 13px}
 .opts{display:flex; gap:16px; flex-wrap:wrap; align-items:center}
 .opts .sw small{font-weight:500; color:var(--cinza)}
@@ -488,6 +511,12 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
       <div class="step"><span>3</span><h2 id="vidasTitle">Quem vai usar</h2></div>
       <div id="vidas"></div>
       <div id="pjTools" class="hidden">
+        <div class="imp" data-imp>
+      <b>Tem a lista em planilha? Não precisa digitar.</b>
+      <p>Baixe o modelo, preencha no Excel ou no Google Planilhas e envie aqui (.xlsx ou .csv). Os colaboradores e dependentes entram sozinhos.</p>
+      <div class="imp-b"><a href="../modelos/planilha-colaboradores.xlsx" download>Baixar modelo</a><label class="imp-f">Enviar planilha<input type="file" accept=".xlsx,.csv,text/csv" data-imp-arq></label></div>
+      <p class="imp-r" role="status" data-imp-msg></p>
+    </div>
         <button type="button" class="add" id="addColab">+ Adicionar colaborador</button>
         <div class="bulk">
           Adicionar de uma vez:
@@ -524,7 +553,7 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
   <!-- PF: titular -->
   <section class="card pf-only">
     <div class="pick"><span id="pickPf"></span><button type="button" class="back-plan">Alterar plano</button></div>
-    <div class="step"><span>1</span><h2>Seus dados (titular)</h2></div>
+    <div class="step"><span>1</span><h2>Quem é você</h2></div>
     <div class="grid">
       <div class="full"><label for="nome">Nome completo</label><input type="text" id="nome" autocomplete="name"><div class="err" data-for="nome">Informe seu nome completo.</div></div>
       <div><label for="email">E-mail</label><input type="email" id="email" autocomplete="email" placeholder="voce@email.com"><div class="err" data-for="email">Informe um e-mail válido.</div></div>
@@ -532,18 +561,27 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
       <div class="full"><p class="hint">Ao informar seu e-mail ou WhatsApp, você aceita que a Viva+ entre em contato para ajudar a concluir sua contratação.</p></div>
       <div><label for="cpf">CPF</label><input type="text" id="cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"><div class="err" data-for="cpf">Informe um CPF válido.</div></div>
       <div><label for="nasc">Data de nascimento</label><input type="date" id="nasc"><div class="err" data-for="nasc">Informe sua data de nascimento (18 anos ou mais).</div><div class="aviso-funeral" hidden>Pela data de nascimento, este titular tem mais de 75 anos: a Assistência Funeral não vale para ele (é só para titular de 18 a 75 anos na contratação). Os demais benefícios valem normalmente.</div></div>
+    </div>
+  </section>
+
+  <section class="card pf-only" id="pfCad">
+    <div class="step"><span>2</span><h2>Endereço e cadastro</h2></div>
+    <div class="grid">
+      <div><label for="cep">CEP <span class="opt"></span></label><input type="text" id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9" autocomplete="postal-code"><div class="err" data-for="cep">Informe seu CEP.</div></div>
+      <div><label for="num">Número</label><input type="text" id="num" inputmode="numeric" maxlength="10" autocomplete="off"><div class="err" data-for="num">Informe o número (ou S/N).</div></div>
+      <div><label for="compl">Complemento <span class="opt">(opcional)</span></label><input type="text" id="compl" maxlength="40" autocomplete="address-line2"></div>
+      <div class="full end-ok hidden" id="endOk"><span id="endTxt"></span><button type="button" id="endEditar">Corrigir</button></div>
+      <div class="full grid hidden" id="endBox">
+      <div class="full"><label for="end">Rua / avenida</label><input type="text" id="end" autocomplete="address-line1"><div class="err" data-for="end">Informe a rua ou avenida.</div></div>
+      <div><label for="bairro">Bairro</label><input type="text" id="bairro" autocomplete="off"><div class="err" data-for="bairro">Informe o bairro.</div></div>
+      <div><label for="cidade">Cidade</label><input type="text" id="cidade"><div class="err" data-for="cidade">Informe sua cidade.</div></div>
+      <div><label for="uf">Estado</label><select id="uf" class="uf-sel"><option value="">Selecione</option></select><div class="err" data-for="uf">Selecione seu estado.</div></div>
+      </div>
       <div><label for="sexo">Sexo</label><select id="sexo"><option value="">Selecione</option><option>Feminino</option><option>Masculino</option></select><div class="err" data-for="sexo">Selecione o sexo.</div></div>
       <div><label for="civil">Estado civil</label><select id="civil"><option value="">Selecione</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União estável</option><option>Divorciado(a)</option><option>Viúvo(a)</option></select><div class="err" data-for="civil">Selecione o estado civil.</div></div>
       <div class="full"><label for="mae">Nome completo da mãe</label><input type="text" id="mae" autocomplete="off"><div class="err" data-for="mae">Informe o nome completo da mãe.</div></div>
       <div><label for="rg">RG</label><input type="text" id="rg"><div class="err" data-for="rg">Informe seu RG.</div></div>
       <div><label for="rgorg">Órgão emissor / UF</label><input type="text" id="rgorg" placeholder="SSP/SP"><div class="err" data-for="rgorg">Informe o órgão emissor.</div></div>
-      <div><label for="cep">CEP <span class="opt">— preenche o endereço sozinho</span></label><input type="text" id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9" autocomplete="postal-code"><div class="err" data-for="cep">Informe seu CEP.</div></div>
-      <div class="full"><label for="end">Rua / avenida</label><input type="text" id="end" autocomplete="address-line1"><div class="err" data-for="end">Informe a rua ou avenida.</div></div>
-      <div><label for="num">Número</label><input type="text" id="num" inputmode="numeric" maxlength="10" autocomplete="off"><div class="err" data-for="num">Informe o número (ou S/N).</div></div>
-      <div><label for="compl">Complemento <span class="opt">(opcional)</span></label><input type="text" id="compl" maxlength="40" autocomplete="address-line2"></div>
-      <div><label for="bairro">Bairro</label><input type="text" id="bairro" autocomplete="off"><div class="err" data-for="bairro">Informe o bairro.</div></div>
-      <div><label for="cidade">Cidade</label><input type="text" id="cidade"><div class="err" data-for="cidade">Informe sua cidade.</div></div>
-      <div><label for="uf">Estado</label><select id="uf" class="uf-sel"><option value="">Selecione</option></select><div class="err" data-for="uf">Selecione seu estado.</div></div>
     </div>
   </section>
 
@@ -557,9 +595,9 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
     <div class="pick"><span id="pickPj"></span><button type="button" class="back-plan">Alterar plano</button></div>
     <div class="step"><span>1</span><h2>Dados da empresa</h2></div>
     <div class="grid">
+      <div class="full"><label for="cnpj">CNPJ <span class="opt">— preenche os dados da empresa sozinho</span></label><input type="text" id="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" maxlength="18"><div class="err" data-for="cnpj">Informe um CNPJ válido.</div><p class="hint" id="cnpjMsg" role="status"></p></div>
       <div class="full"><label for="razao">Razão social</label><input type="text" id="razao"><div class="err" data-for="razao">Informe a razão social.</div></div>
       <div><label for="fantasia">Nome fantasia <span class="opt">(opcional)</span></label><input type="text" id="fantasia"></div>
-      <div><label for="cnpj">CNPJ</label><input type="text" id="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" maxlength="18"><div class="err" data-for="cnpj">Informe um CNPJ válido.</div></div>
       <div><label for="pjEmail">E-mail da empresa</label><input type="email" id="pjEmail" placeholder="rh@empresa.com.br"><div class="err" data-for="pjEmail">Informe um e-mail válido. É para ele que enviaremos o contrato.</div></div>
       <div><label for="pjFone">Telefone / WhatsApp</label><input type="tel" id="pjFone" inputmode="tel" placeholder="(00) 00000-0000" maxlength="15"><div class="err" data-for="pjFone">Informe o telefone com DDD.</div></div>
       <div class="full"><p class="hint">Ao informar seu e-mail ou WhatsApp, você aceita que a Viva+ entre em contato para ajudar a concluir sua contratação.</p></div>
@@ -576,14 +614,21 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
       <div class="full"><label for="repNome">Representante legal</label><input type="text" id="repNome"><div class="err" data-for="repNome">Informe o nome do representante legal.</div></div>
       <div><label for="repCpf">CPF do representante</label><input type="text" id="repCpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"><div class="err" data-for="repCpf">Informe um CPF válido.</div></div>
       <div><label for="repCargo">Cargo</label><input type="text" id="repCargo" placeholder="Sócio-administrador"><div class="err" data-for="repCargo">Informe o cargo.</div></div>
-      <div><label for="rhNome">Responsável pelo RH</label><input type="text" id="rhNome"><div class="err" data-for="rhNome">Informe o responsável pelo RH.</div></div>
-      <div><label for="rhCargo">Cargo do responsável pelo RH</label><input type="text" id="rhCargo"><div class="err" data-for="rhCargo">Informe o cargo.</div></div>
+      <div class="full"><label class="rh-mesmo"><input type="checkbox" id="rhMesmo" checked> O representante também é o responsável pelo RH</label></div>
+      <div class="rh-campo hidden"><label for="rhNome">Nome do responsável pelo RH</label><input type="text" id="rhNome"><div class="err" data-for="rhNome">Informe o responsável pelo RH.</div></div>
+      <div class="rh-campo hidden"><label for="rhCargo">Cargo do responsável pelo RH</label><input type="text" id="rhCargo"><div class="err" data-for="rhCargo">Informe o cargo.</div></div>
     </div>
   </section>
 
   <section class="card pj-only">
     <div class="step"><span>3</span><h2>Beneficiários</h2></div>
-    <p class="info">Preencha os dados de cada colaborador e dependente. Eles vão para a Ficha de Cadastro de Vidas.</p>
+    <p class="info">Os dados de cada colaborador e dependente vão para a Ficha de Cadastro de Vidas.</p>
+    <div class="imp" data-imp>
+      <b>Tem a lista em planilha? Não precisa digitar.</b>
+      <p>Baixe o modelo, preencha no Excel ou no Google Planilhas e envie aqui (.xlsx ou .csv). Os colaboradores e dependentes entram sozinhos.</p>
+      <div class="imp-b"><a href="../modelos/planilha-colaboradores.xlsx" download>Baixar modelo</a><label class="imp-f">Enviar planilha<input type="file" accept=".xlsx,.csv,text/csv" data-imp-arq></label></div>
+      <p class="imp-r" role="status" data-imp-msg></p>
+    </div>
     <div id="pjBens"></div>
   </section>
 
@@ -639,6 +684,14 @@ document.addEventListener('click',function(ev){try{var a=ev.target&&ev.target.cl
     </div>
     <div class="sendErr" id="sendErr"></div>
   </section>
+  <!-- Passos do formulário (26/12/2026): poucos campos por vez -->
+  <section class="card passo-nav" id="passoNav">
+    <div class="passo-p" aria-hidden="true"><i id="passoFill"></i></div>
+    <p class="passo-t" id="passoTxt" role="status"></p>
+    <div class="sendErr" id="passoErr"></div>
+    <div class="passo-b"><button type="button" class="passo-v" id="passoVoltar">Voltar</button><button type="button" class="go" id="passoIr">Continuar</button></div>
+  </section>
+
 </form>
 
 <!-- =====================================================================
@@ -1086,14 +1139,16 @@ function bindMask(el, fn){ if(el) el.addEventListener('input', function(){ this.
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(j){
         if(timer) clearTimeout(timer);
-        if(!j || j.erro || n !== onlyNum(cep.value)) return;
+        if(n !== onlyNum(cep.value)) return;
+        if(!j || j.erro){ enderecoAberto(true); return; }
         var rua = preencher('end', String(j.logradouro || '').slice(0, 80));
         preencher('bairro', String(j.bairro || '').slice(0, 60));
         preencher('cidade', String(j.localidade || '').slice(0, 60));
         if(/^[A-Z]{2}$/.test(j.uf || '')) preencher('uf', j.uf);
+        enderecoAberto(!(val('end') && val('bairro') && val('cidade') && val('uf')));   // CEP sem rua (cidade pequena): a pessoa completa
         if(rua && document.activeElement === cep && $('num') && !$('num').value) $('num').focus();   // próximo passo: o número
       })
-      .catch(function(){ if(timer) clearTimeout(timer); ultimo = ''; });
+      .catch(function(){ if(timer) clearTimeout(timer); ultimo = ''; enderecoAberto(true); });
   }
   cep.addEventListener('input', buscar);
   cep.addEventListener('blur', buscar);
@@ -1210,6 +1265,7 @@ function montarTela2(){
   // numeração das etapas
   var n = pf ? (S.grupos[0].deps.length ? 3 : 2) : 4;
   document.querySelector('.n-pg').textContent = n;
+  setTimeout(montarPassos, 0);
   document.querySelector('.n-ac').textContent = n + 1;
 
   // formas de pagamento: boleto só para empresa
@@ -1279,6 +1335,206 @@ function cpfsRepetidos(){
   return ok;
 }
 ['input', 'change'].forEach(function(ev){ document.addEventListener(ev, function(e){ var t = e.target; if(t && (t.id === 'cpf' || (t.classList && t.classList.contains('b-cpf')))) textoErrCpf(t, false); }, true); });
+
+/* =====================================================================
+   FORMULÁRIO EM PASSOS (26/12/2026)
+   Família: 1) quem é você  2) endereço e cadastro  3) dependentes, se houver  4) pagamento e aceite.
+   Empresa: 1) CNPJ  2) responsáveis  3) colaboradores (planilha ou digitando)  4) pagamento e aceite.
+   Cada passo é conferido ao tocar em Continuar. O que vai para o sistema continua igual.
+   ===================================================================== */
+var PASSOS = [], PASSO = 0;
+function enderecoAberto(abrir){
+  $('endBox').classList.toggle('hidden', !abrir); $('endOk').classList.toggle('hidden', !!abrir);
+  if(!abrir) $('endTxt').textContent = val('end') + ', ' + val('bairro') + ' · ' + val('cidade') + '/' + val('uf');
+}
+$('endEditar').addEventListener('click', function(){ enderecoAberto(true); $('end').focus(); });
+function copiarRh(){ if(S.tipo === 'pj' && $('rhMesmo').checked){ $('rhNome').value = val('repNome'); $('rhCargo').value = val('repCargo'); } }
+function mostrarRh(){ var m = $('rhMesmo').checked; document.querySelectorAll('.rh-campo').forEach(function(x){ x.classList.toggle('hidden', m); }); }
+$('rhMesmo').addEventListener('change', function(){ if(!this.checked && val('rhNome') === val('repNome')){ $('rhNome').value = ''; $('rhCargo').value = ''; } mostrarRh(); });
+function cartao(id){ return $(id).closest('section.card'); }
+function montarPassos(){
+  var pf = S.tipo === 'pf', fim = [cartao('pgto'), cartao('c1')];
+  PASSOS = pf ? [{ t: 'Quem é você', c: [cartao('nome')] }, { t: 'Endereço e cadastro', c: [$('pfCad')] }] : [{ t: 'Dados da empresa', c: [cartao('razao')] }, { t: 'Responsáveis', c: [cartao('repNome')] }, { t: 'Colaboradores', c: [cartao('pjBens')] }];
+  if(pf && S.grupos[0].deps.length) PASSOS.push({ t: 'Dependentes', c: [$('pfDepsCard')] });
+  PASSOS.push({ t: 'Pagamento e aceite', c: fim });
+  PASSOS.forEach(function(p, i){ p.c.forEach(function(c){ var s = c.querySelector('.step span'); if(s) s.textContent = i + 1; }); });
+  document.querySelector('.n-ac').textContent = PASSOS.length + 1;
+  if(!pf && val('rhNome') && val('rhNome') !== val('repNome')) $('rhMesmo').checked = false;   // veio preenchido do carrinho
+  mostrarRh();
+  if(pf && (val('end') || val('bairro'))) enderecoAberto(!(val('end') && val('bairro') && val('cidade') && val('uf')));
+  aplicarImportados();
+  mostrarPasso(0);
+}
+function mostrarPasso(n){
+  PASSO = n; var ultimo = n === PASSOS.length - 1;
+  document.querySelectorAll('#s2 > section.card').forEach(function(c){ if(c.id !== 'passoNav') c.classList.add('passo-off'); c.classList.remove('passo-1o'); });
+  PASSOS[n].c.forEach(function(c, i){ c.classList.remove('passo-off'); if(!i) c.classList.add('passo-1o'); });
+  $('passoFill').style.width = Math.round((n + 1) / PASSOS.length * 100) + '%';
+  $('passoTxt').textContent = 'Passo ' + (n + 1) + ' de ' + PASSOS.length + (ultimo ? '' : ' · depois: ' + PASSOS[n + 1].t.toLowerCase());
+  $('passoIr').classList.toggle('hidden', ultimo); $('passoErr').classList.remove('on');
+  $('topSub').textContent = 'Passo ' + (n + 1) + ' de ' + PASSOS.length + ': ' + PASSOS[n].t.toLowerCase();
+}
+function conferirPasso(n){
+  var ok = true; copiarRh();
+  PASSOS[n].c.forEach(function(c){
+    (S.tipo === 'pf' ? CAMPOS_PF : CAMPOS_PJ).forEach(function(id){ if(c.contains($(id)) && !checkField($(id))) ok = false; });
+    c.querySelectorAll('.ben').forEach(function(b){ if(!validarBen(b)){ ok = false; b.classList.remove('pronto'); } });
+  });
+  if(ok && !cpfsRepetidos() && PASSOS[n].c.some(function(c){ return c.querySelector('.b-cpf.bad, #cpf.bad'); })) ok = false;
+  return ok;
+}
+function mostrarErroEm(el){   // abre o passo (e o bloco fechado) onde está o campo com erro
+  for(var i = 0; i < PASSOS.length; i++){ if(PASSOS[i].c.some(function(c){ return c.contains(el); })){ if(i !== PASSO) mostrarPasso(i); break; } }
+  var b = el.closest('.ben'); if(b) b.classList.remove('pronto');
+  if($('endBox').contains(el)) enderecoAberto(true);
+}
+function passoIr(){
+  if(!conferirPasso(PASSO)){
+    var bad = PASSOS[PASSO].c.map(function(c){ return c.querySelector('.bad'); }).filter(Boolean)[0];
+    if(bad){ mostrarErroEm(bad); bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); if(bad.focus) bad.focus({ preventScroll: true }); }
+    $('passoErr').textContent = 'Confira os campos marcados para continuar.'; $('passoErr').classList.add('on');
+    return;
+  }
+  mostrarPasso(PASSO + 1); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('passoIr').addEventListener('click', passoIr);
+$('passoVoltar').addEventListener('click', function(){ if(PASSO > 0){ mostrarPasso(PASSO - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); } else mostrar(1); });
+
+/* CNPJ → razão social, nome fantasia, endereço e representante (dados públicos da Receita, pela BrasilAPI). Não troca o que a pessoa digitou. */
+(function(){
+  var ultimo = '';
+  function por(id, v){ var el = $(id); v = String(v || '').trim(); if(!v || (el.value.trim() && el.dataset.auto !== '1')) return; el.value = v.slice(0, 120); el.dataset.auto = '1'; if(el.classList.contains('bad')) checkField(el); }
+  ['razao','fantasia','pjEnd','pjCidade','pjUf','pjCep','repNome','repCargo'].forEach(function(id){ $(id).addEventListener('input', function(){ this.dataset.auto = '0'; }); });
+  $('cnpj').addEventListener('input', function(){
+    var n = onlyNum(this.value); if(n === ultimo || !validCNPJ(n)) return; ultimo = n;
+    var m = $('cnpjMsg'); m.textContent = 'Buscando os dados da empresa…';
+    var ctl = 'AbortController' in window ? new AbortController() : null, tm = setTimeout(function(){ if(ctl) ctl.abort(); }, 8000);
+    fetch('https://brasilapi.com.br/api/cnpj/v1/' + n, ctl ? { signal: ctl.signal } : undefined).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      clearTimeout(tm); if(n !== onlyNum($('cnpj').value)) return;
+      if(!j || !j.razao_social){ m.textContent = 'Não achamos este CNPJ agora. Preencha os dados abaixo.'; return; }
+      por('razao', j.razao_social); por('fantasia', j.nome_fantasia);
+      por('pjEnd', [[[j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(' '), j.numero].filter(Boolean).join(', '), j.complemento, j.bairro].filter(Boolean).join(' - ').replace(/\s+/g, ' '));
+      por('pjCidade', j.municipio); if(UFS.indexOf(j.uf) >= 0) por('pjUf', j.uf); por('pjCep', maskCEP(String(j.cep || '')));
+      var s = (j.qsa || []).filter(function(x){ return /administrador|titular|empres[aá]rio|presidente|diretor/i.test(x.qualificacao_socio || ''); });
+      if(s.length === 1){ por('repNome', s[0].nome_socio); por('repCargo', s[0].qualificacao_socio); }
+      m.textContent = 'Dados preenchidos pela Receita. Confira e complete o e-mail e o telefone.';
+    }).catch(function(){ clearTimeout(tm); ultimo = ''; m.textContent = 'Não foi possível buscar agora. Preencha os dados abaixo.'; });
+  });
+})();
+
+/* Planilha de colaboradores (.xlsx ou .csv): lida no próprio aparelho, nada é enviado antes de concluir. */
+var IMPORTADOS = null;
+function semAcento(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+async function lerXlsx(buf){
+  var u = new Uint8Array(buf), v = new DataView(buf), i, fim = -1;
+  for(i = u.length - 22; i >= 0 && i > u.length - 66000; i--) if(v.getUint32(i, true) === 0x06054b50){ fim = i; break; }
+  if(fim < 0) throw new Error('arquivo');
+  var arq = {}, p = v.getUint32(fim + 16, true), n = v.getUint16(fim + 10, true), td = new TextDecoder();
+  for(i = 0; i < n; i++){
+    var nl = v.getUint16(p + 28, true); arq[td.decode(u.subarray(p + 46, p + 46 + nl))] = { m: v.getUint16(p + 10, true), c: v.getUint32(p + 20, true), o: v.getUint32(p + 42, true) };
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  async function xml(nome){
+    var a = arq[nome]; if(!a) return null;
+    var ini = a.o + 30 + v.getUint16(a.o + 26, true) + v.getUint16(a.o + 28, true), d = u.slice(ini, ini + a.c);
+    if(a.m === 8) d = new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    return new DOMParser().parseFromString(td.decode(d), 'application/xml');
+  }
+  function tags(x, nome){ return x ? Array.prototype.slice.call(x.getElementsByTagNameNS('*', nome)) : []; }
+  function txt(x){ return tags(x, 't').filter(function(e){ return e.parentNode.localName !== 'rPh'; }).map(function(e){ return e.textContent; }).join(''); }
+  var ss = tags(await xml('xl/sharedStrings.xml'), 'si').map(txt);
+  // a primeira aba do arquivo
+  var wb = await xml('xl/workbook.xml'), rel = await xml('xl/_rels/workbook.xml.rels'), sh = tags(wb, 'sheet')[0], alvo = 'xl/worksheets/sheet1.xml';
+  if(sh && rel){ var rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'); tags(rel, 'Relationship').forEach(function(r){ if(r.getAttribute('Id') === rid) alvo = r.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/'); }); }
+  return tags(await xml(alvo), 'row').map(function(r){
+    var l = [];
+    tags(r, 'c').forEach(function(c){
+      var ref = (c.getAttribute('r') || '').replace(/\d/g, ''), col = 0, t = c.getAttribute('t'), vv = tags(c, 'v')[0], val;
+      for(var q = 0; q < ref.length; q++) col = col * 26 + ref.charCodeAt(q) - 64;
+      val = t === 's' ? ss[+(vv && vv.textContent)] : t === 'inlineStr' ? txt(c) : vv ? vv.textContent : '';
+      l[ref ? col - 1 : l.length] = val == null ? '' : val;
+    });
+    return l;
+  });
+}
+function lerCsv(s){
+  s = s.replace(/^\uFEFF/, ''); var l1 = s.split(/\r?\n/)[0], sep = [';', '\t', ','].sort(function(a, b){ return l1.split(b).length - l1.split(a).length; })[0];
+  var linhas = [], l = [], c = '', asp = false, i, ch;
+  for(i = 0; i < s.length; i++){ ch = s[i];
+    if(asp){ if(ch === '"'){ if(s[i + 1] === '"'){ c += '"'; i++; } else asp = false; } else c += ch; }
+    else if(ch === '"') asp = true; else if(ch === sep){ l.push(c); c = ''; } else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && s[i + 1] === '\n') i++; l.push(c); linhas.push(l); l = []; c = ''; } else c += ch; }
+  l.push(c); linhas.push(l); return linhas;
+}
+function dataPlanilha(v){
+  v = String(v || '').trim(); var m;
+  if(/^\d{4,5}(\.\d+)?$/.test(v)) return new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5).toISOString().slice(0, 10);
+  if((m = /^(\d{4})-(\d\d)-(\d\d)/.exec(v))) return m[1] + '-' + m[2] + '-' + m[3];
+  if((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/.exec(v))){
+    var a = +m[3]; if(a < 100) a += a > new Date().getFullYear() % 100 ? 1900 : 2000;
+    var iso = a + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2), d = new Date(iso + 'T12:00:00Z'); return isNaN(d) || d.toISOString().slice(0, 10) !== iso ? '' : iso;
+  }
+  return '';
+}
+function cpfPlanilha(v){ v = onlyNum(String(v || '').replace(/\.0+$/, '')); return v ? maskCPF(('00000000000' + v).slice(-Math.max(11, v.length))) : ''; }
+function parentescoDe(s){
+  s = semAcento(s); if(!s) return '';
+  return /conj|espos|marid|compan|uniao/.test(s) ? PARENTESCOS[0] : /entead/.test(s) ? PARENTESCOS[2] : /filh/.test(s) ? PARENTESCOS[1] : /\b(pai|mae)\b/.test(s) ? PARENTESCOS[3] : /irm/.test(s) ? PARENTESCOS[4] : PARENTESCOS[5];
+}
+function montarImportados(linhas){
+  var COL = [['tipo', /^tipo/], ['cpfTit', /cpf.*(colaborador|titular)/], ['cpf', /^cpf/], ['nasc', /nasc/], ['mae', /mae/], ['orgao', /org|emissor/], ['rg', /^rg/], ['nome', /^nome/], ['sexo', /sexo|genero/], ['email', /mail/], ['cel', /celular|telefone|whats|fone/], ['par', /parentesco/]];
+  var cab = -1, ix = {}, i;
+  for(i = 0; i < Math.min(10, linhas.length) && cab < 0; i++){ var n = (linhas[i] || []).map(semAcento); if(n.some(function(x){ return /^nome/.test(x || ''); }) && n.some(function(x){ return /^cpf/.test(x || ''); })) cab = i; }
+  if(cab < 0) throw new Error('cabecalho');
+  Array.prototype.forEach.call(linhas[cab], function(h, c){ h = semAcento(h); for(var q = 0; q < COL.length; q++) if(COL[q][1].test(h)){ if(ix[COL[q][0]] == null) ix[COL[q][0]] = c; break; } });
+  var grupos = [], porCpf = {}, dados = {}, avisos = [], ult = null, vidas = 0;
+  linhas.slice(cab + 1).forEach(function(l, k){
+    function g(c){ var v = ix[c] == null ? '' : l[ix[c]]; return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+    if(!g('nome') && !g('cpf')) return;
+    var lin = cab + k + 2, dep = /dep/.test(semAcento(g('tipo'))) || (!g('tipo') && (g('par') || g('cpfTit')));
+    if(++vidas > 500){ if(vidas === 501) avisos.push('a planilha tem mais de 500 pessoas: as demais ficaram de fora'); return; }
+    var sx = semAcento(g('sexo')), p = { 'b-nome': g('nome'), 'b-cpf': cpfPlanilha(g('cpf')), 'b-nasc': dataPlanilha(g('nasc')), 'b-sexo': /^f|mulher/.test(sx) ? 'Feminino' : /^m|homem/.test(sx) ? 'Masculino' : '', 'b-mae': g('mae'), 'b-rg': g('rg').replace(/\.0$/, ''), 'b-rgorg': g('orgao'), 'b-email': g('email'), 'b-cel': g('cel') ? maskFone(onlyNum(g('cel').replace(/\.0$/, '')).replace(/^55(?=\d{10,11}$)/, '')) : '' };
+    if(!dep){ var gr = novoGrupo(); grupos.push(gr); ult = gr; if(p['b-cpf']) porCpf[onlyNum(p['b-cpf'])] = gr; dados['g' + gr.id] = p; return; }
+    var ct = onlyNum(cpfPlanilha(g('cpfTit'))), dono = ct ? porCpf[ct] : ult;
+    if(!dono){ avisos.push('linha ' + lin + ': dependente sem o colaborador (confira o CPF do colaborador)'); return; }
+    if(dono.deps.length >= CONFIG.maxDependentes){ avisos.push('linha ' + lin + ': passou de ' + CONFIG.maxDependentes + ' dependentes por colaborador'); return; }
+    var d = novoDep(), a = idade(p['b-nasc']); d.parentesco = parentescoDe(g('par')); d.menor = a === null ? null : a < 18; dono.deps.push(d); dados['d' + d.id] = p;
+  });
+  if(!grupos.length) throw new Error('vazia');
+  return { grupos: grupos, dados: dados, avisos: avisos };
+}
+function aplicarImportados(){   // preenche as fichas e deixa fechadas as que estão completas
+  if(IMPORTADOS && S.tipo === 'pj'){
+    var faltam = 0, nomes = [];
+    document.querySelectorAll('#pjBens .ben').forEach(function(b){
+      var v = IMPORTADOS.dados[b.dataset.key]; if(!v) return;
+      if(!b.querySelector('.b-nome').value && !b.querySelector('.b-cpf').value) Object.keys(v).forEach(function(k){ var el = b.querySelector('.' + k); if(el) el.value = v[k]; });
+      var sr = b.querySelector('.b-semrg'); if(sr && !sr.checked && !v['b-rg'] && !b.querySelector('.b-rg').value){ sr.checked = true; sr.dispatchEvent(new Event('change')); }   // criança sem RG na planilha
+      var ok = validarBen(b); b.classList.toggle('pronto', ok); if(!ok){ faltam++; nomes.push(v['b-nome'] || 'sem nome'); }
+      b.querySelector('.ben-head strong').textContent = v['b-nome'] || b.querySelector('.ben-head strong').textContent;
+      if(!b.querySelector('.ben-ed')){ var e = document.createElement('button'); e.type = 'button'; e.className = 'ben-ed'; e.textContent = 'Ver ou corrigir'; e.addEventListener('click', function(){ b.classList.toggle('pronto'); }); b.querySelector('.ben-head').appendChild(e); }
+    });
+    msgImport((faltam ? 'Falta completar ' + plural(faltam, 'pessoa', 'pessoas') + ': ' + nomes.slice(0, 5).join(', ') + (nomes.length > 5 ? '…' : '') + '.' : 'Todas as fichas estão completas.') + (IMPORTADOS.avisos.length ? ' Atenção: ' + IMPORTADOS.avisos.slice(0, 4).join('; ') + '.' : ''), faltam || IMPORTADOS.avisos.length);
+  }
+}
+function msgImport(txt, ruim){ document.querySelectorAll('[data-imp-msg]').forEach(function(m){ m.textContent = txt; m.classList.toggle('ruim', !!ruim); }); }
+document.querySelectorAll('[data-imp-arq]').forEach(function(inp){
+  inp.addEventListener('change', async function(){
+    var f = this.files && this.files[0]; this.value = ''; if(!f) return;
+    if(f.size > 5e6){ msgImport('Arquivo muito grande. Envie só a lista de colaboradores.', true); return; }
+    msgImport('Lendo a planilha…');
+    try {
+      var buf = await f.arrayBuffer(), u = new Uint8Array(buf), linhas;
+      if(u[0] === 0x50 && u[1] === 0x4b){ if(!('DecompressionStream' in window)) throw new Error('navegador'); linhas = await lerXlsx(buf); }
+      else if(u[0] === 0xd0 && u[1] === 0xcf) throw new Error('xls');
+      else { var tx; try { tx = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch(e){ tx = new TextDecoder('windows-1252').decode(buf); } linhas = lerCsv(tx); }
+      IMPORTADOS = montarImportados(linhas); S.grupos = IMPORTADOS.grupos; render();
+      if($('s2').classList.contains('on')){ var n = PASSO; if(validarPlano()){ montarTela2(); setTimeout(function(){ mostrarPasso(Math.min(n, PASSOS.length - 1)); }, 0); } else mostrar(1); }
+      else { var t = totais(); msgImport('Planilha lida: ' + plural(t.titulares, 'colaborador', 'colaboradores') + (t.dependentes ? ' e ' + plural(t.dependentes, 'dependente', 'dependentes') : '') + ', ' + money(t.total) + ' por mês. Toque em Prosseguir.' + (IMPORTADOS.avisos.length ? ' Atenção: ' + IMPORTADOS.avisos.slice(0, 4).join('; ') + '.' : ''), IMPORTADOS.avisos.length); }
+    } catch(e){
+      msgImport({ cabecalho: 'Não achamos as colunas "Nome completo" e "CPF". Use o modelo.', vazia: 'A planilha não tem nenhum colaborador preenchido.', xls: 'Este é o formato antigo do Excel (.xls). Salve como .xlsx ou .csv e envie de novo.', navegador: 'Este navegador não lê .xlsx. Salve como .csv e envie de novo.' }[e.message] || 'Não conseguimos ler este arquivo. Use o modelo, em .xlsx ou .csv.', true);
+    }
+  });
+});
 
 /* ---------- coleta ---------- */
 function gerarProtocolo(){
@@ -1397,12 +1653,14 @@ var ORIGEM = lerOrigem();
 /* ---------- envio ---------- */
 $('s2').addEventListener('submit', function(e){
   e.preventDefault();
+  if(PASSO < PASSOS.length - 1){ e.stopImmediatePropagation(); passoIr(); return; }   // Enter no meio do formulário só avança
+  copiarRh();
   var ok = true, pf = S.tipo === 'pf';
   (pf ? CAMPOS_PF : CAMPOS_PJ).concat(testeOn() ? ['pgto'] : CAMPOS_PG).forEach(function(id){ if(!checkField($(id))) ok = false; });
   document.querySelectorAll('.ben').forEach(function(b){ if(!validarBen(b)) ok = false; });
   if(!cpfsRepetidos()) ok = false;
   [['c1','c1w'],['c2','c2w'],['c3','c3w']].forEach(function(p){ var on = !$(p[0]).checked; $(p[1]).classList.toggle('bad', on); if(on) ok = false; });
-  if(!ok){ var first = document.querySelector('#s2 .bad'); if(first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if(!ok){ var first = document.querySelector('#s2 .bad'); if(first){ mostrarErroEm(first); first.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; }
 
   var sendErr = $('sendErr'); sendErr.classList.remove('on');
   var data = collect(); data.protocolo = gerarProtocolo(); data.origem = ORIGEM;
@@ -1528,6 +1786,7 @@ $('s2').addEventListener('submit', function(e){
 (function(){
   try {
     var URL_CRM = 'https://kdvydcfpgbqwzpeqbpvb.supabase.co/functions/v1/viva-carrinho';
+    var RETOMOU = /[?&]retomar=/.test(location.search);
     var CHAVE = 'vb_carrinho', VALIDADE = 7 * 24 * 3600 * 1000, MAX_ENVIOS = 30, ESPERA = 900;
     var alcance = 1;            // etapa mais avançada que a pessoa viu: 1 dados, 2 documentos, 3 pagamento
     var enviados = 0, ultimo = '', pendente = null, concluido = false, idMem = '';
@@ -1618,6 +1877,7 @@ $('s2').addEventListener('submit', function(e){
         if (corpo === ultimo) return;
         if (etapa !== 'enviado' && enviados >= MAX_ENVIOS) return;
         ultimo = corpo; enviados++;
+        try { if (window.vivaOrigem && !RETOMOU) window.vivaOrigem.guardar(o.cart_id, ORIGEM); } catch (e) {}   // de qual anúncio veio, no cartão do CRM
         fetch(URL_CRM, {
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: corpo,
           keepalive: true, credentials: 'omit', mode: 'cors'
@@ -1646,7 +1906,7 @@ $('s2').addEventListener('submit', function(e){
     // etapa mais avançada que a pessoa chegou: ou mexeu na seção, ou ficou com ela na tela por um tempo
     // (passar rolando pela seção, como na volta ao topo da página, não conta)
     var secoes = [];
-    [['.n-docs', 2], ['.n-pg', 3], ['.n-ac', 3]].forEach(function(a){
+    [['#pfCad .step', 2], ['.n-pg', 3], ['.n-ac', 3]].forEach(function(a){
       var el = document.querySelector(a[0]);
       if (el && el.closest) secoes.push({ step: el.closest('.step'), card: el.closest('section.card'), n: a[1], t: null });
     });
@@ -1813,5 +2073,6 @@ $('s2').addEventListener('submit', function(e){
   } catch (e) {}
 })();
 </script>
+<script src="/origem.js" defer></script>
 </body>
 </html>

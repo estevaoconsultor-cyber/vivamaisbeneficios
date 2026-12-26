@@ -3603,7 +3603,7 @@
           </p>
         </div>
         <div class="footer-bottom">
-          <p>© 2026 Viva+ Benefícios — marca de Vitale Gestão de Saúde Corporativa Ltda · CNPJ 65.795.892/0001-00. Todos os direitos reservados.</p>
+          <p>© <span id="ano-rodape">2026</span> Viva+ Benefícios — marca de Vitale Gestão de Saúde Corporativa Ltda · CNPJ 65.795.892/0001-00. Todos os direitos reservados.</p>
           <div class="footer-right">
             <div class="footer-socials">
               <a href="https://www.instagram.com/viva.maisbeneficios/" target="_blank" rel="noopener" aria-label="Instagram"
@@ -3765,6 +3765,7 @@
             <label for="f-email">E-mail</label>
             <input type="email" id="f-email" required />
           </div>
+          <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="f-website">Não preencha</label><input type="text" id="f-website" tabindex="-1" autocomplete="off" /></div>
           <button type="submit" class="btn btn-azul btn-lg" style="width: 100%">Enviar solicitação</button>
         </form>
       </div>
@@ -4550,9 +4551,19 @@
         const janela = window.open(url, '_blank');
         if (janela) janela.opener = null;
         else window.location.href = url;   // navegador bloqueou a nova aba
-        modal.classList.remove('open');
-        e.target.reset();
-        ajustaTipo();
+        // o pedido entra no CRM da Viva+ mesmo que a pessoa não envie a mensagem no WhatsApp (26/12/2026)
+        const cod = 'prop' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        const vo = window.vivaOrigem;
+        const pedido = { tipo: emp ? 'empresa' : 'familia', nome: v('f-nome'), empresa: emp ? v('f-empresa') : '', quantidade: emp ? v('f-colab') : v('f-dep') || '0', telefone: v('f-tel'), email: v('f-email'), website: v('f-website'), codigo: cod };
+        const form = e.target;
+        const pronto = (salvo) => {
+          let ok = document.getElementById('lead-ok');
+          if (!ok) { ok = document.createElement('p'); ok.id = 'lead-ok'; ok.setAttribute('role', 'status'); ok.style.cssText = 'margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#E8F5E0;color:#2F6B12;font-weight:600'; form.after(ok); }
+          ok.textContent = salvo ? 'Recebemos o seu pedido! A nossa equipe fala com você pelo WhatsApp ou por e-mail.' : 'Para concluir, envie a mensagem que abrimos no seu WhatsApp.';
+          form.reset(); ajustaTipo();
+        };
+        if (vo) { vo.guardar(cod); vo.chamar('viva_proposta_site', pedido).then((r) => pronto(!!(r && r.ok))).catch(() => pronto(false)); }
+        else pronto(false);
       });
 
       // ========= Simulador =========
@@ -4612,6 +4623,7 @@
         });
       });
       ajustaTipo();
+      document.getElementById('ano-rodape').textContent = String(new Date().getFullYear());
 
       // ========= Calculadora da família + abas família / empresa =========
       const simFam = document.getElementById('sim-familia');
@@ -4690,5 +4702,6 @@
       );
       document.querySelectorAll('.fade-in-up').forEach((el) => io.observe(el));
     </script>
-  </body>
+  <script src="/origem.js" defer></script>
+</body>
 </html>
