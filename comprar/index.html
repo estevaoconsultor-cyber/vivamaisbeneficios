@@ -734,21 +734,18 @@ var S = { tipo: null, grupos: [] };   // grupo = titular/colaborador { odonto, d
 /* =====================================================================
    TESTE GRÁTIS — campanha de 22/12/2026: vale para toda pessoa física que escolher cartão, venha do site, da Laura ou dos anúncios.
    Crédito: 7 dias grátis (cartão de crédito cadastrado agora; a 1ª cobrança só no fim do teste, depois todo mês no mesmo cartão).
-   Pix: cobrado na hora, com 50% de desconto na 1ª parcela, venha de onde vier e uma vez por CPF (Estevão, 22/12/2026); depois, valor cheio. Quem desiste no prazo recebe o valor pago de volta.
-   Quem volta da página do cartão sem cadastrar recebe na hora um Pix (também com 50% na 1ª parcela) para ativar.
+   Pix: cobrado na hora, no valor normal da mensalidade, sem desconto (Estevão, 26/12/2026). Segue a contratação comum. Quem desiste no prazo recebe o valor pago de volta.
+   Quem volta da página do cartão sem cadastrar recebe na hora um Pix para ativar.
    Empresa (CNPJ) continua no fluxo de sempre.
    ===================================================================== */
 var TESTE = /[?&]teste=7(&|$)/.test(location.search);
-var TESTE_DIAS = 7, TESTE_CADASTRO_DIAS = 2, TESTE_PIX_DESCONTO = 50;   // 7 dias de teste, contados a partir do cadastro (feito em até 48 horas úteis); Pix: 50% de desconto na 1ª parcela
+var TESTE_DIAS = 7, TESTE_CADASTRO_DIAS = 2;   // 7 dias de teste, contados a partir do cadastro (feito em até 48 horas úteis)
 var PG_TESTE = [
   { v: 'Cartão de crédito recorrente', modo: 'credito', t: 'Cartão de crédito', tag: '7 dias grátis', cls: '' },
-  { v: 'PIX', modo: 'pix', t: 'Pix', tag: TESTE_PIX_DESCONTO + '% de desconto na 1ª parcela', cls: '' }
+  { v: 'PIX', modo: 'pix', t: 'Pix', tag: 'Início imediato', cls: '' }
 ];
-function primeiraPix(v){ var c = Math.round(Number(v) * 100); return Math.round(c * (100 - TESTE_PIX_DESCONTO) / 100) / 100; }   // mesma conta do servidor (centavo ímpar arredonda para cima)
 var HINT_DESIST = '';
 function testeOn(){ return S.tipo === 'pf'; }
-var PIX_USADO = '';   // CPF que o servidor avisou já ter usado o desconto do Pix (vale uma vez por CPF — Estevão, 22/12/2026)
-function pixCheio(){ return !!PIX_USADO && $('cpf').value.replace(/\D/g, '') === PIX_USADO; }   // true = Pix sem o desconto da 1ª parcela (contratação comum)
 function hojeBR(){   // hoje em Brasília (aaaa-mm-dd), mesmo com o aparelho em outro fuso
   try {
     var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -786,26 +783,22 @@ function mostrarPrevisao(dia, forma, cartaoDoTeste){   // quadro com o dia, na t
   $('prevBox').hidden = false;
 }
 function modoTeste(){ var v = $('pgto').value, i; for(i = 0; i < PG_TESTE.length; i++){ if(PG_TESTE[i].v === v) return PG_TESTE[i].modo; } return ''; }
-function textoOpcao(modo, total, primeira, fimBR){
-  var curta = fimBR.slice(0, 5);
+function textoOpcao(modo, total){
   if(modo === 'credito') return 'Cadastre o cartão de crédito agora. Nada é cobrado hoje; a cobrança vem no fim do teste, no mesmo cartão, e depois todo mês.';
-  if(pixCheio()) return 'Início imediato: o Pix é gerado na hora e você paga a 1ª mensalidade, de <b>' + total + '</b>. As próximas vencem todo dia ' + $('venc').value + '. Você tem 7 dias para desistir, com devolução integral.';
-  return 'Início imediato: o Pix é gerado na hora e a 1ª parcela sai por <b>' + primeira + '</b>, em vez de ' + total + '. Depois, ' + total + ' por mês. Desistindo até ' + curta + ', o valor pago é estornado imediatamente.';
+  return 'Início imediato: o Pix é gerado na hora e você paga a 1ª mensalidade, de <b>' + total + '</b>. As próximas vencem todo dia ' + $('venc').value + '. Você tem 7 dias para desistir, com devolução integral.';
 }
-function textoFinal(modo, total, primeira, fimBR){
+function textoFinal(modo, total, fimBR){
   if(modo === 'credito') return '<b>O seu teste grátis vai até ' + fimBR + '.</b> O cadastro é feito em até 48 horas úteis e os 7 dias de teste contam a partir dele. ' +
     'Nessa data será cobrada a 1ª mensalidade, de <b>' + total + '</b>, no cartão de crédito cadastrado e, depois, todo mês. Cancelando antes, você não paga nada. Ao concluir, você autoriza essa cobrança recorrente.';
-  if(modo === 'pix' && pixCheio()) return '<b>Você paga ' + total + ' hoje</b>, com Pix: é a 1ª mensalidade (pré-pago), que vale até o próximo vencimento. As próximas vencem todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação.';
-  if(modo === 'pix') return '<b>Você paga ' + primeira + ' hoje:</b> a 1ª parcela, com ' + TESTE_PIX_DESCONTO + '% de desconto, em vez de ' + total + '. Nos meses seguintes, a mensalidade é de <b>' + total + '</b>, todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação, com o Pix enviado por e-mail. ' +
-    'O cadastro é feito em até 48 horas úteis e, a partir dele, você tem 7 dias para desistir: <b>até ' + fimBR + '</b>, com o valor pago estornado imediatamente.';
-  return '<b>Escolha como começar.</b> Com o cartão de crédito, o teste grátis vai até <b>' + fimBR + '</b> (o cadastro é feito em até 48 horas úteis e os 7 dias contam a partir dele). ' + (pixCheio() ? 'Com o Pix, a 1ª mensalidade é paga agora.' : 'Com o Pix, você começa já e a 1ª parcela sai com ' + TESTE_PIX_DESCONTO + '% de desconto.');
+  if(modo === 'pix') return '<b>Você paga ' + total + ' hoje</b>, com Pix: é a 1ª mensalidade (pré-pago), que vale até o próximo vencimento. As próximas vencem todo <b>dia ' + $('venc').value + '</b>, conforme a data de ativação.';
+  return '<b>Escolha como começar.</b> Com o cartão de crédito, o teste grátis vai até <b>' + fimBR + '</b> (o cadastro é feito em até 48 horas úteis e os 7 dias contam a partir dele). Com o Pix, a 1ª mensalidade é paga agora.';
 }
 function atualizarTeste(){   // o que depende da forma escolhida
-  var modo = modoTeste(), t = totais().total, total = money(t), primeira = money(primeiraPix(t)), fimBR = dataISOparaBR(fimTesteISO());
-  $('testeFinal').innerHTML = textoFinal(modo, total, primeira, fimBR);
-  $('hintDesist').textContent = modo === 'pix' && pixCheio() ? HINT_DESIST : 'Você pode desistir em até 7 dias, contados a partir do cadastro, com devolução integral do que foi pago (art. 49 do Código de Defesa do Consumidor).';
+  var modo = modoTeste(), t = totais().total, total = money(t), fimBR = dataISOparaBR(fimTesteISO());
+  $('testeFinal').innerHTML = textoFinal(modo, total, fimBR);
+  $('hintDesist').textContent = modo === 'pix' ? HINT_DESIST : 'Você pode desistir em até 7 dias, contados a partir do cadastro, com devolução integral do que foi pago (art. 49 do Código de Defesa do Consumidor).';
   $('pgOpts').querySelectorAll('.pg-opt').forEach(function(l){ l.classList.toggle('on', l.querySelector('input').value === $('pgto').value); });
-  $('btn').textContent = modo === 'credito' ? 'Cadastrar o cartão e começar o teste grátis' : modo === 'pix' ? 'Concluir e pagar ' + (pixCheio() ? total : primeira) + ' com Pix' : 'Concluir contratação';
+  $('btn').textContent = modo === 'credito' ? 'Cadastrar o cartão e começar o teste grátis' : modo === 'pix' ? 'Concluir e pagar ' + total + ' com Pix' : 'Concluir contratação';
 }
 function aplicarTeste(){   // chamada por render(); liga/desliga o modo do teste conforme o tipo escolhido
   var on = testeOn(), hint = $('hintDesist'), sel = $('pgto');
@@ -813,16 +806,15 @@ function aplicarTeste(){   // chamada por render(); liga/desliga o modo do teste
   if(on){ sel.setAttribute('tabindex', '-1'); sel.setAttribute('aria-hidden', 'true'); } else { sel.removeAttribute('tabindex'); sel.removeAttribute('aria-hidden'); }   // o seletor fica escondido: quem navega pelo teclado usa os cartões
   if(!HINT_DESIST) HINT_DESIST = hint.textContent;
   if(!on){ hint.textContent = HINT_DESIST; $('pgOpts').innerHTML = ''; $('testeFinal').innerHTML = ''; return; }
-  var total = money(totais().total), primeira = money(primeiraPix(totais().total)), fimBR = dataISOparaBR(fimTesteISO()), atual = $('pgto').value;
+  var total = money(totais().total), atual = $('pgto').value;
   $('pgOpts').innerHTML = PG_TESTE.map(function(o){
     var marcado = o.v === atual;
     return '<label class="pg-opt' + (marcado ? ' on' : '') + '"><input type="radio" name="pgtoT" value="' + esc(o.v) + '"' + (marcado ? ' checked' : '') + '>' +
-      '<span class="pg-top"><b>' + o.t + '</b><em class="pg-tag' + o.cls + '">' + (o.modo === 'pix' && pixCheio() ? 'Início imediato' : o.tag) + '</em></span>' +
-      '<span class="pg-txt">' + textoOpcao(o.modo, total, primeira, fimBR) + '</span></label>';
+      '<span class="pg-top"><b>' + o.t + '</b><em class="pg-tag' + o.cls + '">' + o.tag + '</em></span>' +
+      '<span class="pg-txt">' + textoOpcao(o.modo, total) + '</span></label>';
   }).join('');
   atualizarTeste();
 }
-$('cpf').addEventListener('input', function(){ if(PIX_USADO && testeOn()){ $('sendErr').classList.remove('on'); aplicarTeste(); } });   // trocou o CPF: a oferta volta a ser conferida
 $('pgOpts').addEventListener('change', function(e){
   var r = e.target; if(!r || r.name !== 'pgtoT') return;
   var sel = $('pgto'); sel.value = r.value;
@@ -835,7 +827,7 @@ function badgeTxt(txt){   // troca só o texto do selo ("Contrato em análise"),
   for(i = 0; i < n.length; i++){ if(n[i].nodeType === 3 && n[i].nodeValue.indexOf('Protocolo') >= 0){ n[i].nodeValue = ' ' + txt + ' · Protocolo '; return; } }
 }
 function finishTeste(data, j){
-  var t = j.teste || {}, modo = (data.teste || {}).modo, fimBR = t.fimBR || dataISOparaBR(fimTesteISO()), total = money(data.plano.valorMensal), primeira = money(t.primeira || primeiraPix(data.plano.valorMensal));
+  var t = j.teste || {}, modo = (data.teste || {}).modo, fimBR = t.fimBR || dataISOparaBR(fimTesteISO()), total = money(data.plano.valorMensal);
   var nome = ($('wName').textContent || '').replace(/^,\s*/, ''), email = data.titular.email;
   var m = $('doneMsg'), pb = $('payBox'), pl = $('payLink'), h2 = document.querySelector('#done h2');
   function titulo(txt){ h2.innerHTML = txt + '<span id="wName">' + (nome ? ', ' + esc(nome) : '') + '</span>!'; }
@@ -864,19 +856,6 @@ function finishTeste(data, j){
     setTimeout(function(){ if(document.visibilityState !== 'hidden') location.href = destino; }, 3500);
     return;
   }
-  // Pix: início imediato, com 50% de desconto na 1ª parcela
-  if(t.falha || pb.hidden){   // o Asaas não gerou o Pix: a equipe foi avisada
-    $('done').classList.add('cartao'); document.querySelector('#done .tick').textContent = '!'; $('prevBox').hidden = true;
-    titulo('Recebemos o seu pedido'); $('topTitle').textContent = 'Recebemos o seu pedido'; $('topSub').textContent = 'Nossa equipe vai concluir com você';
-    badgeTxt('Pedido recebido');
-    m.innerHTML = 'Não conseguimos gerar o Pix agora. A nossa equipe já foi avisada e vai falar com você pelo WhatsApp ou por e-mail para concluir. Se preferir, chame o nosso atendimento.';
-    if(CONFIG.sacWhatsapp){ var w2 = $('waLink'); w2.href = 'https://wa.me/' + CONFIG.sacWhatsapp; w2.textContent = 'Falar com o atendimento'; w2.style.display = ''; }
-    return;
-  }
-  m.innerHTML = m.innerHTML +
-    ' A 1ª parcela, com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, é de <strong>' + primeira + '</strong>, em vez de ' + total + '; nos meses seguintes, ' + total + ' por mês. Você pode desistir até <strong>' + fimBR + '</strong>, com o valor pago estornado imediatamente.';
-  pl.textContent = 'Pagar ' + primeira + ' com Pix';
-  $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola. O link também foi enviado para o seu e-mail.';
 }
 
 var uid = 0;
@@ -1427,7 +1406,7 @@ $('s2').addEventListener('submit', function(e){
 
   var sendErr = $('sendErr'); sendErr.classList.remove('on');
   var data = collect(); data.protocolo = gerarProtocolo(); data.origem = ORIGEM;
-  if(testeOn() && !(modoTeste() === 'pix' && pixCheio())) data.teste = { modo: modoTeste(), fimVisto: fimTesteISO() };   // forma escolhida e a data que o cliente viu na tela
+  if(testeOn() && modoTeste() === 'credito') data.teste = { modo: modoTeste(), fimVisto: fimTesteISO() };   // forma escolhida e a data que o cliente viu na tela
   var btn = $('btn'), txtBtn = btn.textContent;
   btn.disabled = true; btn.textContent = 'Enviando...';
   var wait = $('wait'), etapas = [
@@ -1485,12 +1464,7 @@ $('s2').addEventListener('submit', function(e){
           finish(true, j);
           if(data.teste){ try { finishTeste(data, j); } catch(err){ console.error(err); } }   // um erro de tela não pode virar "falha no envio" depois que o pedido já foi aceito
         }
-        else if(j && j.codigo === 'pix_usado' && data.teste && data.teste.modo === 'pix'){   // já usou o desconto do Pix: mostra o valor normal e espera a pessoa confirmar
-          PIX_USADO = data.titular.cpf.replace(/\D/g, '');
-          fail('Este CPF já usou o desconto de ' + TESTE_PIX_DESCONTO + '% do Pix, que vale uma vez por CPF. Para contratar agora com Pix, a 1ª mensalidade é de ' + money(data.plano.valorMensal) + '. Se concordar, toque em "Concluir e pagar". Nada foi cobrado.');
-          aplicarTeste();
-        }
-        else fail(j && j.erro);
+        else fail(j && j.erro && String(j.erro).replace(/, com \d+% de desconto na 1ª parcela/, ''));   // o Pix não tem mais desconto (26/12/2026)
       }).catch(function(){ fail(); });
   } else {
     finish(false);
@@ -1523,9 +1497,9 @@ $('s2').addEventListener('submit', function(e){
     .then(function(j){
       if(j && j.ok && (j.estado === 'Em teste' || j.estado === 'Cobrança iniciada')){ location.replace('teste-ok/?p=' + P + '&c=' + C); return; }   // o cartão chegou a ser cadastrado: o teste já começou
       if(j && j.ok && j.estado === 'Pague agora · Pix' && j.link){
-        var nome = j.nome ? ', ' + esc(j.nome) : '', valor = money(j.valor), prim = money(j.primeira || primeiraPix(j.valor));
+        var nome = j.nome ? ', ' + esc(j.nome) : '', valor = money(j.valor), prim = money(j.primeira || j.valor);
         tick.textContent = '!'; h2.innerHTML = 'Falta só o Pix' + '<span id="wName">' + nome + '</span>'; badgeTxt('Aguardando o Pix'); $('topTitle').textContent = 'Falta só o Pix'; $('topSub').textContent = 'Pague para ativar o plano';
-        msg.innerHTML = (motivo === 'expirou' ? 'O link do cartão venceu. ' : 'O cartão não foi cadastrado. ') + 'Para ativar o plano sem cartão, <strong>pague ' + prim + ' agora com Pix</strong>: é a 1ª parcela' + (prim === valor ? ' (o desconto do Pix vale uma vez por CPF e já foi usado)' : ', com <strong>' + TESTE_PIX_DESCONTO + '% de desconto</strong>, em vez de ' + valor) + '; depois, ' + valor + ' por mês. ' +
+        msg.innerHTML = (motivo === 'expirou' ? 'O link do cartão venceu. ' : 'O cartão não foi cadastrado. ') + 'Para ativar o plano sem cartão, <strong>pague ' + prim + ' agora com Pix</strong>: é a 1ª mensalidade; depois, ' + valor + ' por mês. ' +
           'A partir da previsão de ativação, você tem 7 dias para desistir: <strong>até ' + esc(j.ate) + '</strong>, com o valor pago estornado imediatamente. Enviamos o Pix também para o seu e-mail.';
         mostrarPrevisao(j.previsao || previsaoAtivacao('PIX'), 'PIX', false);
         $('payLink').href = j.link; $('payLink').textContent = 'Pagar ' + prim + ' com Pix'; $('payNote').textContent = 'Pagamento seguro pelo Asaas, com QR Code e Pix copia e cola.';
@@ -1806,7 +1780,7 @@ $('s2').addEventListener('submit', function(e){
         if (j.acao === 'concluido') { aviso('O seu Viva+ já está contratado e o pagamento foi confirmado. Qualquer dúvida, fale com a gente pelo WhatsApp.'); return; }
         if (j.acao === 'aguardando') { aviso('Já recebemos a sua contratação. Em instantes a nossa equipe envia o link de pagamento pelo WhatsApp.'); return; }
         if (j.acao !== 'continuar') return;
-        // começou pelo teste grátis: a página precisa estar no modo do teste (7 dias grátis no cartão, ou Pix com 50% na 1ª parcela)
+        // começou pelo teste grátis: a página precisa estar no modo do teste (7 dias grátis no cartão, ou Pix)
         if (j.teste && !TESTE) {
           location.replace(location.pathname + '?' + ['teste=7', 'retomar=' + cod].concat(q.split('&').filter(function(p){ return p && !/^(teste|tipo)=/.test(p); })).join('&'));
           return;
